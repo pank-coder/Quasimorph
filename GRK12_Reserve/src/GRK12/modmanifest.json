@@ -1,0 +1,11 @@
+{
+  "UniqueModName": "GRK12_Reserve",
+  "Assemblies": [
+    "GRK12.dll"
+  ],
+  "Dependencies": [],
+  "SteamTags": [
+    "New Content",
+    "1.0.3"
+  ]
+}

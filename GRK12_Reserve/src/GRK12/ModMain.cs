@@ -1,0 +1,81 @@
+﻿using HarmonyLib;
+using MGSC;
+using UnityEngine;
+
+namespace GRK12_Reserve
+{
+    public static class ModMain
+    {
+        private static string _localizationCache;
+
+        [Hook(ModHookType.BeforeBootstrap)]
+        public static void BeforeBootstrap(IModContext context)
+        {
+            new Harmony("grk12.reserve").PatchAll(typeof(ModMain).Assembly);
+            Debug.Log("[GRK-12] Harmony patches installed.");
+        }
+
+        [Hook(ModHookType.AfterConfigsLoaded)]
+        public static void AfterConfigsLoaded(IModContext context)
+        {
+            Debug.Log("[GRK-12] Registering Reserve Complex content.");
+            WeaponRegistrar.RegisterAll(context.ModContentPath);
+        }
+
+        [Hook(ModHookType.AfterBootstrap)]
+        public static void AfterBootstrap(IModContext context)
+        {
+            FactionRegistrar.RegisterFactionAndMarsStation();
+        }
+
+        [Hook(ModHookType.ResourcesLoad)]
+        public static Object LoadResource(string path)
+        {
+            if (path != "localization")
+            {
+                return null;
+            }
+
+            if (_localizationCache == null)
+            {
+                TextAsset original = Resources.Load<TextAsset>("localization");
+                if (original == null)
+                {
+                    Debug.LogWarning("[GRK-12] Base localization resource was not found; custom item names were not appended.");
+                    return null;
+                }
+
+                _localizationCache = original.text + BuildLocalizationRows();
+            }
+
+            return new TextAsset(_localizationCache);
+        }
+
+        private static string BuildLocalizationRows()
+        {
+            // Language column order follows the Quasimorph Mod Tool template:
+            // EnglishUS, Russian, German, French, Spanish, Polish, Turkish,
+            // BrazilianPortugal, Korean, Japanese, ChineseSimp.
+            return "\n" +
+                LocalizationRow("grk12_aks74u", "AKS-74U", "АКС-74У", "Compact Soviet assault carbine", "Компактный автомат охраны комплекса") +
+                LocalizationRow("grk12_pm", "PM", "ПМ", "Soviet service pistol", "Советский служебный пистолет") +
+                LocalizationRow("grk12_aps", "APS", "АПС", "Soviet automatic pistol", "Советский автоматический пистолет") +
+                LocalizationRow("grk12_ak74", "AK-74", "АК-74", "Soviet assault rifle", "Советский автомат") +
+                LocalizationRow("grk12_rpk74", "RPK-74", "РПК-74", "Soviet light machine gun", "Советский ручной пулемёт") +
+                LocalizationRow("grk12_pkm", "PKM", "ПКМ", "Soviet general-purpose machine gun", "Советский единый пулемёт") +
+                LocalizationRow("grk12_svd", "SVD", "СВД", "Dragunov designated marksman rifle", "Снайперская винтовка Драгунова") +
+                LocalizationRow("grk12_vss", "VSS Vintorez", "ВСС «Винторез»", "Integrally suppressed marksman rifle", "Бесшумная снайперская винтовка") +
+                LocalizationRow("grk12_asval", "AS Val", "АС «Вал»", "Suppressed Soviet assault rifle", "Бесшумный автомат") +
+                LocalizationRow("grk12_bizon", "PP-19 Bizon", "ПП-19 «Бизон»", "Soviet submachine gun", "Советский пистолет-пулемёт") +
+                LocalizationRow("grk12_ks23", "KS-23", "КС-23", "Large-caliber special-purpose shotgun", "Крупнокалиберный специальный карабин") +
+                LocalizationRow("grk12_groza", "OTs-14 Groza", "ОЦ-14 «Гроза»", "Soviet bullpup assault rifle", "Советский автомат компоновки булл-пап") +
+                LocalizationRow("grk12_rpg6", "RPG-6", "РПГ-6", "GRK-12 launcher prototype using a vanilla rocket launcher model", "Пусковая установка комплекса на базе штатной модели гранатомёта") ;
+        }
+
+        private static string LocalizationRow(string id, string englishName, string russianName, string englishDesc, string russianDesc)
+        {
+            return "item." + id + ".name\t" + englishName + "\t" + russianName + "\t" + englishName + "\t" + englishName + "\t" + englishName + "\t" + englishName + "\t" + englishName + "\t" + englishName + "\t" + englishName + "\t" + englishName + "\t" + englishName + "\n" +
+                "item." + id + ".shortdesc\t" + englishDesc + "\t" + russianDesc + "\t" + englishDesc + "\t" + englishDesc + "\t" + englishDesc + "\t" + englishDesc + "\t" + englishDesc + "\t" + englishDesc + "\t" + englishDesc + "\t" + englishDesc + "\t" + englishDesc + "\n";
+        }
+    }
+}
