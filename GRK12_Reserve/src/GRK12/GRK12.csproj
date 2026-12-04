@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>GRK12</AssemblyName>
+    <RootNamespace>GRK12_Reserve</RootNamespace>
+    <UniqueModName>GRK12_Reserve</UniqueModName>
+    <Version>0.3.1</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Update="modmanifest.json" />
+    <None Update="thumbnail.png" Condition="Exists('thumbnail.png')" />
+  </ItemGroup>
+
+  <!-- Makes Quasimorph's non-public ConfigTableRecord.Id setter accessible to the mod compiler. -->
+  <ItemGroup>
+    <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.2">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+</Project>
