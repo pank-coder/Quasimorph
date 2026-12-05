@@ -289,7 +289,7 @@ namespace GRK12_Reserve
             return false;
         }
 
-        private static BasePickupItemRecord FindItem(string id)
+        internal static BasePickupItemRecord FindItem(string id)
         {
             foreach (BasePickupItemRecord root in Data.Items.Records)
             {
