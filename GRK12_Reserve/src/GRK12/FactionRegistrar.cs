@@ -42,15 +42,12 @@ namespace GRK12_Reserve
                 Data.Descriptors["factions"].GetDescriptor(FactionId) != null;
             bool allianceDescriptorExists =
                 Data.Descriptors["alliances"].GetDescriptor(AllianceId) != null;
-            bool portraitDescriptorExists =
-                Data.Descriptors["portraits"].GetDescriptor("faction_" + FactionId) != null;
 
             DiagnosticReporter.Mark("EarlyFactionCoreRegistration",
                 "phase=AfterConfigsLoaded; factionExists=" + factionExists
                 + "; factionDescriptorExists=" + factionDescriptorExists
                 + "; allianceExists=" + allianceExists
-                + "; allianceDescriptorExists=" + allianceDescriptorExists
-                + "; portraitDescriptorExists=" + portraitDescriptorExists + ".");
+                + "; allianceDescriptorExists=" + allianceDescriptorExists + ".");
 
             if (!factionExists || !allianceExists
                 || !factionDescriptorExists || !allianceDescriptorExists)
@@ -94,7 +91,8 @@ namespace GRK12_Reserve
                 return;
             }
 
-            RunRegistrationStage("faction portrait/station emblem", ApplyFactionLogos);
+            RunRegistrationStage("faction portrait", RegisterFactionPortrait);
+            RunRegistrationStage("faction/station emblem", ApplyFactionLogos);
             RunRegistrationStage("faction questline", RegisterFactionQuestline);
 
             // Station setup is optional relative to faction identity. A bad surface
@@ -205,46 +203,28 @@ namespace GRK12_Reserve
 
         private static void RegisterFaction()
         {
+            // The faction core must not depend on Data.Portraits: that registry may
+            // not be ready during AfterConfigsLoaded, while the faction itself must
+            // already exist before runtime faction initialization.
             FactionRecord existingFaction = Data.Factions.GetRecord(FactionId);
             FactionDescriptor factionDescriptor = existingFaction == null
                 ? null
                 : existingFaction.ContentDescriptor as FactionDescriptor;
 
-            string portraitId = "faction_" + FactionId;
-            var existingPortraitRecord = Data.Portraits.GetRecord(portraitId);
-            PortraitDescriptor portrait = existingPortraitRecord == null
-                ? null
-                : existingPortraitRecord.ContentDescriptor as PortraitDescriptor;
-
-            if (factionDescriptor == null || portrait == null)
+            if (factionDescriptor == null)
             {
                 FactionDescriptor sourceFactionDescriptor =
                     Data.Descriptors["factions"].GetDescriptor("RealWare") as FactionDescriptor;
-                PortraitDescriptor sourcePortrait =
-                    Data.Descriptors["portraits"].GetDescriptor("faction_RealWare") as PortraitDescriptor;
-
-                if (factionDescriptor == null && sourceFactionDescriptor == null)
+                if (sourceFactionDescriptor == null)
                 {
                     throw new InvalidOperationException("Could not find the vanilla RealWare faction descriptor.");
                 }
-                if (portrait == null && sourcePortrait == null)
-                {
-                    throw new InvalidOperationException("Could not find the vanilla RealWare portrait descriptor.");
-                }
 
-                if (factionDescriptor == null)
-                {
-                    factionDescriptor = UnityEngine.Object.Instantiate(sourceFactionDescriptor);
-                }
-                if (portrait == null)
-                {
-                    portrait = UnityEngine.Object.Instantiate(sourcePortrait);
-                }
+                factionDescriptor = UnityEngine.Object.Instantiate(sourceFactionDescriptor);
             }
 
             if (existingFaction == null)
             {
-                // Insert the faction's core record before optional portrait/icon indexing.
                 Data.Factions.AddRecord(FactionId, new()
                 {
                     Id = FactionId,
@@ -266,20 +246,11 @@ namespace GRK12_Reserve
                     CanBeCaptured = true,
                     CanBeTraded = true
                 });
-                Debug.Log("[GRK-12] Core faction record inserted during " + "the current registration phase.");
+                Debug.Log("[GRK-12] Core faction record inserted.");
             }
             else
             {
-                Debug.Log("[GRK-12] Core faction record already exists; repairing optional indexes if needed.");
-            }
-
-            if (existingPortraitRecord == null)
-            {
-                Data.Portraits.AddRecord(portraitId, new()
-                {
-                    Id = portraitId,
-                    ContentDescriptor = portrait
-                });
+                Debug.Log("[GRK-12] Core faction record already exists.");
             }
 
             try
@@ -293,25 +264,49 @@ namespace GRK12_Reserve
             catch (Exception exception)
             {
                 Debug.LogError("[GRK-12] Faction record exists, but descriptor indexing failed: " + exception);
-            }
-
-            try
-            {
-                if (Data.Descriptors["portraits"].GetDescriptor(portraitId) == null)
-                {
-                    Data.Descriptors["portraits"].AddDescriptor(portraitId, portrait);
-                }
-                Debug.Log("[GRK-12] Faction portrait descriptor index is ready.");
-            }
-            catch (Exception exception)
-            {
-                Debug.LogError("[GRK-12] Faction record exists, but portrait indexing failed: " + exception);
+                throw;
             }
 
             Debug.Log("[GRK-12] Faction core registration finished. Exists="
                 + (Data.Factions.GetRecord(FactionId) != null)
-                + "; descriptor=" + (Data.Descriptors["factions"].GetDescriptor(FactionId) != null)
-                + "; portrait=" + (Data.Descriptors["portraits"].GetDescriptor(portraitId) != null) + ".");
+                + "; descriptor=" + (Data.Descriptors["factions"].GetDescriptor(FactionId) != null) + ".");
+        }
+
+        private static void RegisterFactionPortrait()
+        {
+            string portraitId = "faction_" + FactionId;
+            var existingPortraitRecord = Data.Portraits.GetRecord(portraitId);
+            PortraitDescriptor portrait = existingPortraitRecord == null
+                ? null
+                : existingPortraitRecord.ContentDescriptor as PortraitDescriptor;
+
+            if (portrait == null)
+            {
+                PortraitDescriptor sourcePortrait =
+                    Data.Descriptors["portraits"].GetDescriptor("faction_RealWare") as PortraitDescriptor;
+                if (sourcePortrait == null)
+                {
+                    throw new InvalidOperationException("Could not find the vanilla RealWare faction portrait descriptor.");
+                }
+
+                portrait = UnityEngine.Object.Instantiate(sourcePortrait);
+            }
+
+            if (existingPortraitRecord == null)
+            {
+                Data.Portraits.AddRecord(portraitId, new()
+                {
+                    Id = portraitId,
+                    ContentDescriptor = portrait
+                });
+            }
+
+            if (Data.Descriptors["portraits"].GetDescriptor(portraitId) == null)
+            {
+                Data.Descriptors["portraits"].AddDescriptor(portraitId, portrait);
+            }
+
+            Debug.Log("[GRK-12] Faction portrait record and descriptor registered.");
         }
 
         private static void RegisterFactionQuestline()
