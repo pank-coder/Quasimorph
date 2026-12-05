@@ -80,6 +80,7 @@ namespace GRK12_Reserve
             }
 
             CheckDescriptor("datadisks", TechnologyRegistrar.CompanyChipId);
+            DumpAvailableWeapons();
             foreach (string id in WeaponIds)
             {
                 CheckRecord("Weapon", id, () => Data.Items.GetRecord(id));
@@ -108,6 +109,47 @@ namespace GRK12_Reserve
             Write("[UNITY " + type + "] " + condition);
             if (!string.IsNullOrEmpty(stackTrace))
                 Write(stackTrace);
+        }
+
+        private static void DumpAvailableWeapons()
+        {
+            Section("AVAILABLE BASE-GAME WEAPON RECORDS");
+            try
+            {
+                int count = 0;
+                foreach (BasePickupItemRecord root in Data.Items.Records)
+                {
+                    if (root == null) continue;
+                    DumpWeaponCandidate(root, ref count);
+
+                    CompositeItemRecord composite = root as CompositeItemRecord;
+                    if (composite == null || composite.Records == null) continue;
+                    foreach (BasePickupItemRecord child in composite.Records)
+                    {
+                        if (child != null) DumpWeaponCandidate(child, ref count);
+                    }
+                }
+                Write("[INFO] Weapon-like records listed: " + count);
+            }
+            catch (Exception ex)
+            {
+                Write("[FAIL] Could not enumerate base-game weapon records: " + ex);
+            }
+        }
+
+        private static void DumpWeaponCandidate(BasePickupItemRecord record, ref int count)
+        {
+            object itemClass = GetMember(record, "ItemClass");
+            bool looksLikeWeapon = record.GetType().Name.IndexOf("WeaponRecord", StringComparison.OrdinalIgnoreCase) >= 0
+                || (itemClass != null && string.Equals(itemClass.ToString(), "Weapon", StringComparison.OrdinalIgnoreCase));
+            if (!looksLikeWeapon) return;
+
+            count++;
+            object descriptor = GetMember(record, "ItemDesc") ?? GetMember(record, "ContentDescriptor");
+            Write("[WEAPON] Id=" + record.Id
+                + " | Type=" + record.GetType().FullName
+                + " | ItemClass=" + (itemClass == null ? "<null>" : itemClass.ToString())
+                + " | DescriptorType=" + (descriptor == null ? "<null>" : descriptor.GetType().FullName));
         }
 
         private static void CheckRecord(string label, string id, Func<object> getter)
