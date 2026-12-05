@@ -30,22 +30,33 @@ namespace GRK12_Reserve
 
         internal static void RegisterFactionCoreEarly()
         {
-            // AfterConfigsLoaded is the last safe point before the game constructs
-            // its runtime faction state. Register only the faction identity here;
-            // item-dependent rewards and the surface station are added after bootstrap.
-            RunRegistrationStage("early alliance", RegisterAlliance);
-            RunRegistrationStage("early faction core", RegisterFaction);
+            // Register the alliance first: a faction pointing to an absent alliance
+            // can be discarded or omitted when the game builds its runtime faction state.
+            // Item-dependent content remains deferred until AfterBootstrap.
+            RegisterAlliance();
+            RegisterFaction();
 
             bool factionExists = Data.Factions.GetRecord(FactionId) != null;
             bool allianceExists = Data.Alliances.GetRecord(AllianceId) != null;
+            bool factionDescriptorExists =
+                Data.Descriptors["factions"].GetDescriptor(FactionId) != null;
+            bool allianceDescriptorExists =
+                Data.Descriptors["alliances"].GetDescriptor(AllianceId) != null;
+            bool portraitDescriptorExists =
+                Data.Descriptors["portraits"].GetDescriptor("faction_" + FactionId) != null;
+
             DiagnosticReporter.Mark("EarlyFactionCoreRegistration",
                 "phase=AfterConfigsLoaded; factionExists=" + factionExists
-                + "; allianceExists=" + allianceExists + ".");
+                + "; factionDescriptorExists=" + factionDescriptorExists
+                + "; allianceExists=" + allianceExists
+                + "; allianceDescriptorExists=" + allianceDescriptorExists
+                + "; portraitDescriptorExists=" + portraitDescriptorExists + ".");
 
-            if (!factionExists)
+            if (!factionExists || !allianceExists
+                || !factionDescriptorExists || !allianceDescriptorExists)
             {
                 throw new InvalidOperationException(
-                    "GRK-12 faction core could not be registered during AfterConfigsLoaded. "
+                    "GRK-12 faction core or alliance descriptor is incomplete during AfterConfigsLoaded. "
                     + "The full registration will be retried after bootstrap.");
             }
         }
@@ -60,14 +71,26 @@ namespace GRK12_Reserve
 
             RunRegistrationStage("station logo load", delegate { LoadStationLogo(modContentPath); });
             RunRegistrationStage("alliance", RegisterAlliance);
+
+            bool allianceReady = Data.Alliances.GetRecord(AllianceId) != null
+                && Data.Descriptors["alliances"].GetDescriptor(AllianceId) != null;
+            if (!allianceReady)
+            {
+                Debug.LogError("[GRK-12] Alliance record/descriptor is still missing. "
+                    + "Faction, station, reward and unit-drop stages will be skipped.");
+                DiagnosticReporter.Mark("FactionRegistration", "FAILED: alliance record or descriptor missing.");
+                return;
+            }
+
             RunRegistrationStage("faction", RegisterFaction);
 
-            bool factionExists = Data.Factions.GetRecord(FactionId) != null;
+            bool factionExists = Data.Factions.GetRecord(FactionId) != null
+                && Data.Descriptors["factions"].GetDescriptor(FactionId) != null;
             if (!factionExists)
             {
-                Debug.LogError("[GRK-12] Faction record is still missing after its registration stage. "
+                Debug.LogError("[GRK-12] Faction record or descriptor is still missing after its registration stage. "
                     + "Station, reward and unit-drop stages will be skipped.");
-                DiagnosticReporter.Mark("FactionRegistration", "FAILED: faction record missing after registration stage.");
+                DiagnosticReporter.Mark("FactionRegistration", "FAILED: faction record or descriptor missing.");
                 return;
             }
 
