@@ -95,9 +95,18 @@ namespace GRK12_Reserve
 
                 foreach (string unlockId in UnlockIds)
                 {
-                    if (Data.Items.GetRecord(unlockId) == null)
+                    if (WeaponRegistrar.FindWeaponRecord(unlockId) == null)
                     {
                         Debug.LogError("[GRK-12] Company chip references missing item '" + unlockId + "'.");
+                        return false;
+                    }
+
+                    WeaponDescriptor weaponDescriptor =
+                        Data.Descriptors["rangeweapons"].GetDescriptor(unlockId) as WeaponDescriptor;
+                    if (weaponDescriptor == null)
+                    {
+                        Debug.LogError("[GRK-12] Company chip references item '" + unlockId
+                            + "' without a rangeweapons descriptor.");
                         return false;
                     }
                 }

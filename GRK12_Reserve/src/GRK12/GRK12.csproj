@@ -3,7 +3,7 @@
     <AssemblyName>GRK12</AssemblyName>
     <RootNamespace>GRK12_Reserve</RootNamespace>
     <UniqueModName>GRK12_Reserve</UniqueModName>
-    <Version>0.3.3</Version>
+    <Version>0.3.4</Version>
   </PropertyGroup>
   <ItemGroup>
     <None Update="modmanifest.json" />

@@ -136,7 +136,7 @@ namespace GRK12_Reserve
         {
             try
             {
-                BasePickupItemRecord existing = FindItem(definition.Id);
+                BasePickupItemRecord existing = FindWeaponRecord(definition.Id);
                 if (existing != null)
                 {
                     WeaponDescriptor existingDescriptor =
@@ -152,7 +152,7 @@ namespace GRK12_Reserve
                     return validExisting;
                 }
 
-                BasePickupItemRecord donor = FindItem(definition.DonorId);
+                BasePickupItemRecord donor = FindWeaponRecord(definition.DonorId);
                 if (donor == null || !IsWeaponRecord(donor))
                 {
                     Debug.LogError("[GRK-12] Donor weapon '" + definition.DonorId + "' was not found for " + definition.Id + ".");
@@ -231,7 +231,7 @@ namespace GRK12_Reserve
 
                 Data.Items.AddRecord(definition.Id, clone);
 
-                BasePickupItemRecord registeredItem = FindItem(definition.Id);
+                BasePickupItemRecord registeredItem = FindWeaponRecord(definition.Id);
                 WeaponDescriptor registeredDescriptor =
                     Data.Descriptors[WeaponDescriptorTable].GetDescriptor(definition.Id) as WeaponDescriptor;
 
@@ -289,7 +289,7 @@ namespace GRK12_Reserve
             return false;
         }
 
-        private static BasePickupItemRecord FindItem(string id)
+        internal static BasePickupItemRecord FindItem(string id)
         {
             foreach (BasePickupItemRecord root in Data.Items.Records)
             {
@@ -303,6 +303,39 @@ namespace GRK12_Reserve
                     if (child != null && string.Equals(child.Id, id, StringComparison.OrdinalIgnoreCase)) return child;
                 }
             }
+            return null;
+        }
+
+        internal static BasePickupItemRecord FindWeaponRecord(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return null;
+
+            foreach (BasePickupItemRecord root in Data.Items.Records)
+            {
+                if (root == null) continue;
+
+                // Prefer a nested WeaponRecord over its CompositeItemRecord wrapper.
+                CompositeItemRecord composite = root as CompositeItemRecord;
+                if (composite != null && composite.Records != null)
+                {
+                    foreach (BasePickupItemRecord child in composite.Records)
+                    {
+                        if (child != null
+                            && string.Equals(child.Id, id, StringComparison.OrdinalIgnoreCase)
+                            && IsWeaponRecord(child))
+                        {
+                            return child;
+                        }
+                    }
+                }
+
+                if (string.Equals(root.Id, id, StringComparison.OrdinalIgnoreCase)
+                    && IsWeaponRecord(root))
+                {
+                    return root;
+                }
+            }
+
             return null;
         }
 
@@ -407,6 +440,15 @@ namespace GRK12_Reserve
                 }
             }
 
+            object mainIcon = GetMember(descriptorClone, "_icon");
+            object smallIcon = GetMember(descriptorClone, "_smallIcon");
+            if (mainIcon == null || smallIcon == null)
+            {
+                Debug.LogError("[GRK-12] Weapon descriptor for " + definition.Id
+                    + " has no complete main/small icon pair after donor/custom icon assignment.");
+                return false;
+            }
+
             WeaponDescriptor weaponDescriptor = descriptorClone as WeaponDescriptor;
             if (weaponDescriptor == null)
             {
@@ -436,6 +478,14 @@ namespace GRK12_Reserve
                 }
 
                 Debug.Log("[GRK-12] Indexed WeaponDescriptor for " + definition.Id + " in " + WeaponDescriptorTable + ".");
+                if (definition.UseCustomIcon)
+                {
+                    Debug.Log("[GRK-12] " + definition.Id + " uses the custom AKS-74U icon asset when it is available; donor fallback is '" + definition.DonorId + "'.");
+                }
+                else
+                {
+                    Debug.Log("[GRK-12] " + definition.Id + " inherits its vanilla icon from donor '" + definition.DonorId + "'.");
+                }
                 return true;
             }
             catch (Exception exception)

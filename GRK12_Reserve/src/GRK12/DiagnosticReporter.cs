@@ -83,7 +83,7 @@ namespace GRK12_Reserve
             DumpAvailableWeapons();
             foreach (string id in WeaponIds)
             {
-                CheckRecord("Weapon", id, () => Data.Items.GetRecord(id));
+                CheckRecord("Weapon", id, () => WeaponRegistrar.FindWeaponRecord(id));
                 CheckDescriptor("rangeweapons", id);
             }
 

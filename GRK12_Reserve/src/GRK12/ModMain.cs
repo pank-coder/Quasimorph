@@ -20,17 +20,23 @@ namespace GRK12_Reserve
         [Hook(ModHookType.AfterConfigsLoaded)]
         public static void AfterConfigsLoaded(IModContext context)
         {
-            DiagnosticReporter.Mark("AfterConfigsLoaded", "Registering weapons and content.");
-            Debug.Log("[GRK-12] Registering Reserve Complex content.");
-            WeaponRegistrar.RegisterAll(context.ModContentPath);
-            bool chipRegistered = TechnologyRegistrar.RegisterCompanyTechChip();
-            DiagnosticReporter.Mark("TechChipRegistration", "success=" + chipRegistered);
+            // Vanilla item records and their descriptors are not fully populated yet.
+            // Weapon and datadisk registration is intentionally deferred to AfterBootstrap.
+            DiagnosticReporter.Mark("AfterConfigsLoaded", "Configuration stage complete; item registration deferred until AfterBootstrap.");
+            Debug.Log("[GRK-12] Configuration loaded; waiting for vanilla item registries.");
         }
 
         [Hook(ModHookType.AfterBootstrap)]
         public static void AfterBootstrap(IModContext context)
         {
-            DiagnosticReporter.Mark("AfterBootstrap", "Faction/station registration starting.");
+            DiagnosticReporter.Mark("AfterBootstrap", "Vanilla registries are available; registering arsenal and company chip.");
+            Debug.Log("[GRK-12] Registering Reserve Complex content after vanilla bootstrap.");
+
+            WeaponRegistrar.RegisterAll(context.ModContentPath);
+            bool chipRegistered = TechnologyRegistrar.RegisterCompanyTechChip();
+            DiagnosticReporter.Mark("TechChipRegistration", "success=" + chipRegistered);
+
+            // Register faction rewards only after weapons and the company chip exist.
             FactionRegistrar.RegisterFactionAndMarsStation();
             DiagnosticReporter.CheckAfterBootstrap();
         }
