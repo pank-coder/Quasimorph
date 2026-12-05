@@ -4,21 +4,32 @@ This pass aligns weapon identity, combat role, unlock tier, shop value, magazine
 
 ## Balance table
 
-| Weapon | Tech | Price | Base damage | Range | Bonus accuracy | Falloff | Magazine | Reload | Durability | Modes |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| ПМ | 1 | 90 | 14–22 | 5 | +12% | 0.22 | 8 | 2 | 90 | pistol_1 |
-| АПС | 2 | 175 | 16–24 | 5 | +10% | 0.22 | 20 | 3 | 100 | pistol_1, pistol_3 |
-| АКС-74У | 2 | 190 | 18–27 | 8 | +16% | 0.18 | 30 | 3 | 105 | rifle_1, rifle_3 |
-| АК-74 | 3 | 290 | 23–34 | 10 | +18% | 0.15 | 30 | 3 | 130 | rifle_3, rifle_6 |
-| ПП-19 «Бизон» | 3 | 250 | 15–23 | 7 | +11% | 0.22 | 64 | 4 | 120 | pistol_3, pistol_5 |
-| РПК-74 | 4 | 400 | 23–35 | 11 | +20% | 0.14 | 45 | 4 | 165 | rifle_5, rifle_8 |
-| АС «Вал» | 4 | 450 | 22–33 | 9 | +21% | 0.15 | 20 | 3 | 130 | rifle_1, rifle_3 |
-| КС-23 | 4 | 360 | 31–48 | 5 | +10% | 0.24 | 4 | 5 | 90 | shotgun_narrow_1, shotgun_wide_1 |
-| ПКМ | 5 | 560 | 22–34 | 12 | +13% | 0.15 | 100 | 5 | 190 | rifle_5, rifle_8 |
-| СВД | 5 | 600 | 38–56 | 12 | +32% | 0.09 | 10 | 4 | 120 | rifle_1 |
-| ВСС «Винторез» | 5 | 590 | 28–40 | 9 | +28% | 0.12 | 10 | 3 | 115 | rifle_1, rifle_3 |
-| ОЦ-14 «Гроза» | 5 | 500 | 24–36 | 9 | +17% | 0.16 | 20 | 3 | 125 | rifle_3, rifle_6 |
-| РПГ-6 | 5 | 700 | 55–100 | 6 | +7% | 0.20 | 1 | 5 | 60 | launcher_1 |
+| Weapon | Tech | Price | Base damage | Crit damage | Range | Bonus accuracy | Falloff | Magazine | Reload | Durability | Modes |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| ПМ | 1 | 90 | 14–22 | 150% | 5 | +12% | 0.22 | 8 | 2 | 90 | pistol_1 |
+| АПС | 2 | 175 | 16–24 | 155% | 5 | +10% | 0.22 | 20 | 3 | 100 | pistol_1, pistol_3 |
+| АКС-74У | 2 | 190 | 18–27 | 155% | 8 | +16% | 0.18 | 30 | 3 | 105 | rifle_1, rifle_3 |
+| АК-74 | 3 | 290 | 23–34 | 165% | 10 | +18% | 0.15 | 30 | 3 | 130 | rifle_3, rifle_6 |
+| ПП-19 «Бизон» | 3 | 250 | 15–23 | 165% | 7 | +11% | 0.22 | 64 | 4 | 120 | pistol_3, pistol_5 |
+| РПК-74 | 4 | 400 | 23–35 | 170% | 11 | +20% | 0.14 | 45 | 4 | 165 | rifle_5, rifle_8 |
+| АС «Вал» | 4 | 450 | 22–33 | 180% | 9 | +21% | 0.15 | 20 | 3 | 130 | rifle_1, rifle_3 |
+| КС-23 | 4 | 360 | 31–48 | 165% | 5 | +10% | 0.24 | 4 | 5 | 90 | shotgun_narrow_1, shotgun_wide_1 |
+| ПКМ | 5 | 560 | 22–34 | 175% | 12 | +13% | 0.15 | 100 | 5 | 190 | rifle_5, rifle_8 |
+| СВД | 5 | 600 | 38–56 | 200% | 12 | +32% | 0.09 | 10 | 4 | 120 | rifle_1 |
+| ВСС «Винторез» | 5 | 590 | 28–40 | 190% | 9 | +28% | 0.12 | 10 | 3 | 115 | rifle_1, rifle_3 |
+| ОЦ-14 «Гроза» | 5 | 500 | 24–36 | 170% | 9 | +17% | 0.16 | 20 | 3 | 125 | rifle_3, rifle_6 |
+| РПГ-6 | 5 | 700 | 55–100 | 160% | 6 | +7% | 0.20 | 1 | 5 | 60 | launcher_1 |
+
+## Critical chance and ammo
+
+Weapon base critical chance is set to 0 for all 13 records because the selected ammunition supplies the critical chance. Each weapon carries its own critical-damage multiplier in the table above. This avoids stacking a second, hidden critical-chance value on top of the ammo's value.
+
+| Weapons | Required ammo | Default ammo | Traits |
+|---|---|---|---|
+| ПМ, АПС, Бизон | Bullets | small_basic_ammo | — |
+| АКС-74У, АК-74, РПК-74, АС «Вал», ПКМ, СВД, ВСС, Гроза | Heavy | rifle_basic_ammo | RPK/PKM: bipod; AS Val/VSS: suppressor; SVD/VSS: optic_sight; PKM: suppressive_fire |
+| КС-23 | Shells | shotgun_shrapnel_ammo | single_load |
+| РПГ-6 | Rocket | rocket_basic_ammo | single_load |
 
 ## Role and progression
 
