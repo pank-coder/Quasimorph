@@ -2,7 +2,7 @@
 
 ## Station identity
 
-- Added a custom 128×128 transparent pixel-art GRK-12 emblem at content/Stations/grk12_station_emblem.png.
+- Replaced the first draft with a Quasimorph-style green CRT emblem at content/Stations/grk12_station_emblem.png: 48×48 logical pixel grid, nearest-neighbor enlargement to 576×576 PNG, each logical pixel rendered as a 12×12 block, six dark-to-phosphor green shades, binary transparency.
 - Loads the emblem once at bootstrap and attempts to apply it to icon/portrait/logo sprite or texture members on cloned faction, faction-portrait and station descriptors.
 - Clones the vanilla Mars station descriptor instead of reusing the original ShuCenter descriptor, avoiding shared-object mutation.
 - Logs all sprite/texture candidates if a descriptor exposes no writable icon-like member; the mod falls back to the cloned vanilla visual rather than failing faction registration.
