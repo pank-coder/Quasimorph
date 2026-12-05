@@ -1,0 +1,279 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using System.Text;
+using MGSC;
+using UnityEngine;
+
+namespace GRK12_Reserve
+{
+    /// <summary>
+    /// Passive diagnostics for GRK-12 registration and runtime exceptions.
+    /// Writes to Application.persistentDataPath/GRK12_Diagnostic.log.
+    /// It deliberately does not mutate game records or patch unknown UI methods.
+    /// </summary>
+    internal static class DiagnosticReporter
+    {
+        private static readonly object Sync = new object();
+        private static bool _initialized;
+        private static string _logPath;
+
+        private static readonly string[] WeaponIds =
+        {
+            "grk12_pm", "grk12_aps", "grk12_aks74u", "grk12_ak74",
+            "grk12_bizon", "grk12_rpk74", "grk12_asval", "grk12_ks23",
+            "grk12_pkm", "grk12_svd", "grk12_vss", "grk12_groza", "grk12_rpg6"
+        };
+
+        private const BindingFlags Flags = BindingFlags.Instance | BindingFlags.Public |
+            BindingFlags.NonPublic | BindingFlags.IgnoreCase;
+
+        internal static string LogPath
+        {
+            get
+            {
+                if (string.IsNullOrEmpty(_logPath))
+                    _logPath = Path.Combine(Application.persistentDataPath, "GRK12_Diagnostic.log");
+                return _logPath;
+            }
+        }
+
+        internal static void Initialize()
+        {
+            if (_initialized) return;
+            _initialized = true;
+            Application.logMessageReceived += OnUnityLog;
+            Write("============================================================");
+            Write("GRK-12 DIAGNOSTIC SESSION START");
+            Write("UTC: " + DateTime.UtcNow.ToString("O"));
+            Write("Unity: " + Application.unityVersion);
+            Write("Platform: " + Application.platform);
+            Write("PersistentDataPath: " + Application.persistentDataPath);
+            Write("Assembly: " + typeof(DiagnosticReporter).Assembly.FullName);
+            Write("============================================================");
+        }
+
+        internal static void CheckAfterBootstrap()
+        {
+            Initialize();
+            Section("POST-BOOTSTRAP REGISTRY CHECK");
+            CheckRecord("Faction", FactionRegistrar.FactionId, () => Data.Factions.GetRecord(FactionRegistrar.FactionId));
+            CheckRecord("Alliance", FactionRegistrar.AllianceId, () => Data.Alliances.GetRecord(FactionRegistrar.AllianceId));
+            CheckRecord("Station", FactionRegistrar.StationId, () => Data.Stations.GetRecord(FactionRegistrar.StationId));
+            CheckRecord("Tech chip root item", TechnologyRegistrar.CompanyChipId, () => Data.Items.GetRecord(TechnologyRegistrar.CompanyChipId));
+
+            object chipRoot = SafeGet(() => Data.Items.GetRecord(TechnologyRegistrar.CompanyChipId));
+            object chipPart = FindNestedRecord(chipRoot, "DatadiskRecord");
+            CheckObject("Tech chip DatadiskRecord", chipPart);
+            if (chipPart != null)
+            {
+                DumpMember(chipPart, "Id");
+                DumpMember(chipPart, "Categories");
+                DumpMember(chipPart, "TechLevel");
+                DumpMember(chipPart, "UnlockType");
+                DumpMember(chipPart, "UnlockIds");
+                CheckCollectionContains(chipPart, "Categories", FactionRegistrar.FactionId);
+                foreach (string id in WeaponIds)
+                    CheckCollectionContains(chipPart, "UnlockIds", id);
+            }
+
+            CheckDescriptor("datadisks", TechnologyRegistrar.CompanyChipId);
+            foreach (string id in WeaponIds)
+            {
+                CheckRecord("Weapon", id, () => Data.Items.GetRecord(id));
+                CheckDescriptor("rangeweapons", id);
+            }
+
+            Section("CHECK COMPLETE");
+            Write("If the Technology screen is still blank, reproduce it now and close the game.");
+            Write("Unity Error/Exception messages after this point are captured below.");
+            Write("Log file: " + LogPath);
+        }
+
+        internal static void Mark(string eventName, string details)
+        {
+            Initialize();
+            Write("[EVENT] " + eventName + " | " + details);
+        }
+
+        private static void OnUnityLog(string condition, string stackTrace, LogType type)
+        {
+            if (type != LogType.Error && type != LogType.Exception && type != LogType.Assert)
+                return;
+            if (condition != null && condition.StartsWith("[GRK12-DIAG]", StringComparison.Ordinal))
+                return;
+
+            Write("[UNITY " + type + "] " + condition);
+            if (!string.IsNullOrEmpty(stackTrace))
+                Write(stackTrace);
+        }
+
+        private static void CheckRecord(string label, string id, Func<object> getter)
+        {
+            object value = SafeGet(getter);
+            CheckObject(label + " [" + id + "]", value);
+            if (value != null)
+            {
+                DumpMember(value, "Id");
+                Write("  RuntimeType: " + value.GetType().FullName);
+            }
+        }
+
+        private static void CheckDescriptor(string tableName, string id)
+        {
+            try
+            {
+                object table = Data.Descriptors[tableName];
+                if (table == null)
+                {
+                    Write("[FAIL] Descriptor table '" + tableName + "' is null.");
+                    return;
+                }
+
+                MethodInfo method = table.GetType().GetMethod("GetDescriptor", Flags);
+                if (method == null)
+                {
+                    Write("[FAIL] Descriptor table '" + tableName + "' has no GetDescriptor method.");
+                    return;
+                }
+
+                object descriptor = method.Invoke(table, new object[] { id });
+                CheckObject("Descriptor " + tableName + "/" + id, descriptor);
+                if (descriptor != null)
+                    Write("  RuntimeType: " + descriptor.GetType().FullName);
+            }
+            catch (Exception ex)
+            {
+                Write("[FAIL] Descriptor lookup " + tableName + "/" + id + ": " + ex);
+            }
+        }
+
+        private static object FindNestedRecord(object root, string typeName)
+        {
+            if (root == null) return null;
+            if (root.GetType().Name.IndexOf(typeName, StringComparison.OrdinalIgnoreCase) >= 0)
+                return root;
+
+            MethodInfo[] methods = root.GetType().GetMethods(Flags);
+            foreach (MethodInfo method in methods)
+            {
+                if (method.Name != "GetRecord" || !method.IsGenericMethodDefinition) continue;
+                try
+                {
+                    MethodInfo closed = method.MakeGenericMethod(typeof(DatadiskRecord));
+                    object result = closed.Invoke(root, null);
+                    if (result != null) return result;
+                }
+                catch { }
+            }
+
+            object records = GetMember(root, "Records");
+            IEnumerable entries = records as IEnumerable;
+            if (entries != null)
+            {
+                foreach (object entry in entries)
+                    if (entry != null && entry.GetType().Name.IndexOf(typeName, StringComparison.OrdinalIgnoreCase) >= 0)
+                        return entry;
+            }
+            return null;
+        }
+
+        private static void CheckCollectionContains(object target, string member, string expected)
+        {
+            object value = GetMember(target, member);
+            IEnumerable entries = value as IEnumerable;
+            if (entries == null)
+            {
+                Write("[FAIL] " + member + " is null or not enumerable; expected '" + expected + "'.");
+                return;
+            }
+
+            foreach (object entry in entries)
+                if (entry != null && string.Equals(entry.ToString(), expected, StringComparison.OrdinalIgnoreCase))
+                {
+                    Write("[PASS] " + member + " contains '" + expected + "'.");
+                    return;
+                }
+            Write("[FAIL] " + member + " does not contain '" + expected + "'.");
+        }
+
+        private static void DumpMember(object target, string member)
+        {
+            object value = GetMember(target, member);
+            if (value == null)
+            {
+                Write("  " + member + ": <null or inaccessible>");
+                return;
+            }
+
+            IEnumerable entries = value as IEnumerable;
+            if (entries != null && !(value is string))
+            {
+                var values = new List<string>();
+                foreach (object entry in entries)
+                    values.Add(entry == null ? "<null>" : entry.ToString());
+                Write("  " + member + ": [" + string.Join(", ", values.ToArray()) + "]");
+            }
+            else
+            {
+                Write("  " + member + ": " + value);
+            }
+        }
+
+        private static object GetMember(object target, string name)
+        {
+            if (target == null) return null;
+            Type type = target.GetType();
+            for (Type current = type; current != null; current = current.BaseType)
+            {
+                PropertyInfo property = current.GetProperty(name, Flags | BindingFlags.DeclaredOnly);
+                if (property != null && property.GetIndexParameters().Length == 0)
+                {
+                    try { return property.GetValue(target, null); } catch { }
+                }
+                FieldInfo field = current.GetField(name, Flags | BindingFlags.DeclaredOnly);
+                if (field != null)
+                {
+                    try { return field.GetValue(target); } catch { }
+                }
+            }
+            return null;
+        }
+
+        private static object SafeGet(Func<object> getter)
+        {
+            try { return getter(); }
+            catch (Exception ex)
+            {
+                Write("[FAIL] Registry access threw: " + ex);
+                return null;
+            }
+        }
+
+        private static void CheckObject(string label, object value)
+        {
+            Write((value == null ? "[FAIL] " : "[PASS] ") + label + (value == null ? " is missing." : " exists."));
+        }
+
+        private static void Section(string name)
+        {
+            Write("");
+            Write("---- " + name + " ----");
+        }
+
+        private static void Write(string line)
+        {
+            try
+            {
+                lock (Sync)
+                    File.AppendAllText(LogPath, DateTime.UtcNow.ToString("O") + " " + line + Environment.NewLine, Encoding.UTF8);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("[GRK12-DIAG] Could not write diagnostic log: " + ex.Message);
+            }
+        }
+    }
+}
