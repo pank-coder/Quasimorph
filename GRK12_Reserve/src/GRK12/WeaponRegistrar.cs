@@ -19,6 +19,17 @@ namespace GRK12_Reserve
         private const string WeaponDescriptorTable = "rangeweapons";
         private const string CategoryMilitary = "Military";
 
+        private const string WeaponAtlasFileName = "grk12_weapon_atlas.jfif";
+        private const int WeaponAtlasColumns = 4;
+        private const int WeaponAtlasRows = 4;
+        private const int WeaponAtlasWeaponCount = 13;
+
+        private static Texture2D _weaponAtlasTexture;
+        private static Sprite[] _weaponAtlasIcons;
+        private static Sprite[] _weaponAtlasSmallIcons;
+        private static bool _weaponAtlasLoadAttempted;
+
+
         private sealed class WeaponDefinition
         {
             public readonly string Id;
@@ -114,8 +125,228 @@ namespace GRK12_Reserve
                 8, 0.02f, 0.20f, 1, 5, 65, 2, false)
         };
 
+
+        private static int GetWeaponAtlasIndex(string weaponId)
+        {
+            switch (weaponId)
+            {
+                case "grk12_pm": return 0;
+                case "grk12_aps": return 1;
+                case "grk12_aks74u": return 2;
+                case "grk12_ak74": return 3;
+                case "grk12_bizon": return 4;
+                case "grk12_rpk74": return 5;
+                case "grk12_asval": return 6;
+                case "grk12_ks23": return 7;
+                case "grk12_pkm": return 8;
+                case "grk12_svd": return 9;
+                case "grk12_vss": return 10;
+                case "grk12_groza": return 11;
+                case "grk12_rpg6": return 12;
+                default: return -1;
+            }
+        }
+
+        private static bool EnsureWeaponAtlasLoaded(string modContentPath)
+        {
+            if (_weaponAtlasIcons != null && _weaponAtlasSmallIcons != null)
+            {
+                return true;
+            }
+
+            if (_weaponAtlasLoadAttempted)
+            {
+                return false;
+            }
+            _weaponAtlasLoadAttempted = true;
+
+            string atlasPath = string.IsNullOrEmpty(modContentPath)
+                ? null
+                : Path.Combine(modContentPath, "content", "Weapons", WeaponAtlasFileName);
+
+            if (string.IsNullOrEmpty(atlasPath) || !File.Exists(atlasPath))
+            {
+                Debug.LogWarning("[GRK-12] Weapon atlas was not found: " + atlasPath + ". Vanilla donor icons will be used.");
+                return false;
+            }
+
+            Texture2D texture = null;
+            Texture2D decodedTexture = null;
+            try
+            {
+                byte[] imageBytes = File.ReadAllBytes(atlasPath);
+
+                // Unity decodes JPEG/JFIF into RGB24. Copy it into a new RGBA32
+                // texture before applying the white-to-transparent color key.
+                decodedTexture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                if (!ImageConversion.LoadImage(decodedTexture, imageBytes))
+                {
+                    UnityEngine.Object.Destroy(decodedTexture);
+                    decodedTexture = null;
+                    Debug.LogError("[GRK-12] Could not decode the weapon atlas: " + atlasPath);
+                    return false;
+                }
+
+                int atlasWidth = decodedTexture.width;
+                int atlasHeight = decodedTexture.height;
+                if (atlasWidth % WeaponAtlasColumns != 0 || atlasHeight % WeaponAtlasRows != 0)
+                {
+                    UnityEngine.Object.Destroy(decodedTexture);
+                    decodedTexture = null;
+                    Debug.LogError("[GRK-12] Weapon atlas dimensions must be divisible by 4. Actual: "
+                        + atlasWidth + "x" + atlasHeight + ".");
+                    return false;
+                }
+
+                texture = new Texture2D(atlasWidth, atlasHeight, TextureFormat.RGBA32, false);
+                texture.SetPixels32(decodedTexture.GetPixels32());
+                UnityEngine.Object.Destroy(decodedTexture);
+                decodedTexture = null;
+
+                texture.name = "grk12_weapon_atlas";
+                texture.filterMode = FilterMode.Point;
+                texture.wrapMode = TextureWrapMode.Clamp;
+                texture.anisoLevel = 1;
+
+                Color32[] pixels = texture.GetPixels32();
+                RemoveNearWhiteBackground(pixels);
+                texture.SetPixels32(pixels);
+                texture.Apply(false, false);
+
+                int cellWidth = texture.width / WeaponAtlasColumns;
+                int cellHeight = texture.height / WeaponAtlasRows;
+                _weaponAtlasIcons = new Sprite[WeaponAtlasWeaponCount];
+                _weaponAtlasSmallIcons = new Sprite[WeaponAtlasWeaponCount];
+
+                for (int index = 0; index < WeaponAtlasWeaponCount; index++)
+                {
+                    int rowFromTop = index / WeaponAtlasColumns;
+                    int column = index % WeaponAtlasColumns;
+                    int cellX = column * cellWidth;
+                    int cellY = texture.height - ((rowFromTop + 1) * cellHeight);
+
+                    // The final row contains only the RPG-6 sprite, so its scan area
+                    // may extend a little into the three intentionally empty cells.
+                    int extraRight = index == 12 ? 16 : 0;
+                    Rect spriteRect;
+                    if (!TryGetWeaponAtlasSpriteBounds(pixels, texture.width, texture.height,
+                        cellX, cellY, cellWidth, cellHeight, extraRight, out spriteRect))
+                    {
+                        Debug.LogWarning("[GRK-12] Weapon atlas cell " + index
+                            + " is empty or unreadable; this weapon will retain its donor icon.");
+                        continue;
+                    }
+
+                    float mainPixelsPerUnit = cellWidth * 2f;
+                    float smallPixelsPerUnit = cellWidth;
+
+                    Sprite mainIcon = Sprite.Create(texture, spriteRect, new Vector2(0.5f, 0.5f), mainPixelsPerUnit);
+                    Sprite smallIcon = Sprite.Create(texture, spriteRect, new Vector2(0.5f, 0.5f), smallPixelsPerUnit);
+                    if (mainIcon == null || smallIcon == null)
+                    {
+                        if (mainIcon != null) UnityEngine.Object.Destroy(mainIcon);
+                        if (smallIcon != null) UnityEngine.Object.Destroy(smallIcon);
+                        continue;
+                    }
+
+                    mainIcon.name = "grk12_atlas_icon_" + index;
+                    smallIcon.name = "grk12_atlas_small_icon_" + index;
+                    _weaponAtlasIcons[index] = mainIcon;
+                    _weaponAtlasSmallIcons[index] = smallIcon;
+                }
+
+                _weaponAtlasTexture = texture;
+                int loadedCount = 0;
+                for (int i = 0; i < WeaponAtlasWeaponCount; i++)
+                {
+                    if (_weaponAtlasIcons[i] != null && _weaponAtlasSmallIcons[i] != null) loadedCount++;
+                }
+
+                Debug.Log("[GRK-12] Loaded shared weapon atlas " + atlasPath + " ("
+                    + texture.width + "x" + texture.height + "); created " + loadedCount
+                    + "/" + WeaponAtlasWeaponCount + " in-memory sprites from one texture.");
+                return loadedCount > 0;
+            }
+            catch (Exception exception)
+            {
+                if (decodedTexture != null) UnityEngine.Object.Destroy(decodedTexture);
+                if (texture != null) UnityEngine.Object.Destroy(texture);
+                _weaponAtlasTexture = null;
+                _weaponAtlasIcons = null;
+                _weaponAtlasSmallIcons = null;
+                Debug.LogError("[GRK-12] Failed to load weapon atlas: " + exception);
+                return false;
+            }
+        }
+
+        private static void RemoveNearWhiteBackground(Color32[] pixels)
+        {
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                Color32 pixel = pixels[i];
+                int min = Math.Min(pixel.r, Math.Min(pixel.g, pixel.b));
+                int max = Math.Max(pixel.r, Math.Max(pixel.g, pixel.b));
+
+                // The source atlas is JPEG/JFIF and therefore has no alpha channel.
+                // Convert near-white background pixels into transparency while keeping
+                // the dark, muted weapon palette intact.
+                if (min >= 220 && max - min <= 30)
+                {
+                    // The weapon palette is substantially darker than the plain white sheet.
+                    // A hard color key avoids leaving a pale JPEG halo around the sprites.
+                    pixel.a = 0;
+                    pixels[i] = pixel;
+                }
+            }
+        }
+
+        private static bool TryGetWeaponAtlasSpriteBounds(Color32[] pixels, int textureWidth, int textureHeight,
+            int cellX, int cellY, int cellWidth, int cellHeight, int extraRight, out Rect spriteRect)
+        {
+            int minX = textureWidth;
+            int minY = textureHeight;
+            int maxX = -1;
+            int maxY = -1;
+
+            int scanRight = Math.Min(textureWidth - 1, cellX + cellWidth - 1 + extraRight);
+            int scanTop = Math.Min(textureHeight - 1, cellY + cellHeight - 1);
+
+            for (int y = cellY; y <= scanTop; y++)
+            {
+                for (int x = cellX; x <= scanRight; x++)
+                {
+                    if (pixels[y * textureWidth + x].a <= 16)
+                    {
+                        continue;
+                    }
+
+                    if (x < minX) minX = x;
+                    if (x > maxX) maxX = x;
+                    if (y < minY) minY = y;
+                    if (y > maxY) maxY = y;
+                }
+            }
+
+            if (maxX < minX || maxY < minY)
+            {
+                spriteRect = new Rect();
+                return false;
+            }
+
+            const int padding = 4;
+            minX = Math.Max(cellX, minX - padding);
+            minY = Math.Max(cellY, minY - padding);
+            maxX = Math.Min(scanRight, maxX + padding);
+            maxY = Math.Min(scanTop, maxY + padding);
+
+            spriteRect = new Rect(minX, minY, maxX - minX + 1, maxY - minY + 1);
+            return spriteRect.width > 0f && spriteRect.height > 0f;
+        }
+
         public static void RegisterAll(string modContentPath)
         {
+            bool atlasLoaded = EnsureWeaponAtlasLoaded(modContentPath);
+            Debug.Log("[GRK-12] Weapon atlas initialization: " + atlasLoaded + ".");
             int registered = 0;
             int total = Arsenal.Length;
             Debug.Log("[GRK-12] Registering arsenal. Weapon count: " + total);
@@ -412,31 +643,69 @@ namespace GRK12_Reserve
                 return false;
             }
 
-            if (definition.UseCustomIcon)
+
+            bool atlasIconApplied = false;
+            int atlasIndex = GetWeaponAtlasIndex(definition.Id);
+            if (atlasIndex >= 0
+                && _weaponAtlasIcons != null && _weaponAtlasSmallIcons != null
+                && atlasIndex < _weaponAtlasIcons.Length)
+            {
+                Sprite atlasIcon = _weaponAtlasIcons[atlasIndex];
+                Sprite atlasSmallIcon = _weaponAtlasSmallIcons[atlasIndex];
+                if (atlasIcon != null && atlasSmallIcon != null)
+                {
+                    object donorMainIcon = GetMember(descriptor, "_icon");
+                    object donorSmallIcon = GetMember(descriptor, "_smallIcon");
+                    bool mainAssigned = TrySetMember(descriptorClone, "_icon", atlasIcon);
+                    bool smallAssigned = TrySetMember(descriptorClone, "_smallIcon", atlasSmallIcon);
+
+                    if (mainAssigned && smallAssigned)
+                    {
+                        atlasIconApplied = true;
+                        Debug.Log("[GRK-12] " + definition.Id + " uses weapon atlas cell " + atlasIndex + ".");
+                    }
+                    else
+                    {
+                        // Keep the descriptor pair consistent if only one field was writable.
+                        TrySetMember(descriptorClone, "_icon", donorMainIcon);
+                        TrySetMember(descriptorClone, "_smallIcon", donorSmallIcon);
+                        Debug.LogWarning("[GRK-12] Could not assign both atlas icon fields for "
+                            + definition.Id + "; using the vanilla donor pair.");
+                    }
+                }
+            }
+
+            // Preserve the old standalone AKS-74U image only as a fallback if the
+            // shared atlas is unavailable or its AKS-74U cell could not be read.
+            if (!atlasIconApplied && definition.UseCustomIcon)
             {
                 string iconPath = string.IsNullOrEmpty(modContentPath)
                     ? null
                     : Path.Combine(modContentPath, "content", "Weapons", "grk12_aks74u_sprite_icon.png");
 
-                Sprite smallIcon;
-                Sprite icon = LoadInventorySprite(iconPath, out smallIcon);
-                if (icon != null)
+                Sprite fallbackSmallIcon;
+                Sprite fallbackIcon = LoadInventorySprite(iconPath, out fallbackSmallIcon);
+                if (fallbackIcon != null && fallbackSmallIcon != null)
                 {
-                    bool mainAssigned = TrySetMember(descriptorClone, "_icon", icon);
-                    bool smallAssigned = TrySetMember(descriptorClone, "_smallIcon", smallIcon);
+                    object donorMainIcon = GetMember(descriptor, "_icon");
+                    object donorSmallIcon = GetMember(descriptor, "_smallIcon");
+                    bool mainAssigned = TrySetMember(descriptorClone, "_icon", fallbackIcon);
+                    bool smallAssigned = TrySetMember(descriptorClone, "_smallIcon", fallbackSmallIcon);
 
                     if (!mainAssigned || !smallAssigned)
                     {
-                        Debug.LogWarning("[GRK-12] Could not replace both AKS-74U icon fields; donor icon remains as fallback.");
+                        TrySetMember(descriptorClone, "_icon", donorMainIcon);
+                        TrySetMember(descriptorClone, "_smallIcon", donorSmallIcon);
+                        Debug.LogWarning("[GRK-12] Could not assign AKS-74U fallback icon pair; donor icon remains active.");
                     }
                     else
                     {
-                        Debug.Log("[GRK-12] Loaded AKS-74U icon " + iconPath + ".");
+                        Debug.Log("[GRK-12] Loaded legacy AKS-74U fallback icon " + iconPath + ".");
                     }
                 }
                 else
                 {
-                    Debug.LogWarning("[GRK-12] AKS-74U custom icon could not be loaded; using the donor icon.");
+                    Debug.LogWarning("[GRK-12] AKS-74U atlas and fallback icon are unavailable; using donor icon.");
                 }
             }
 
@@ -478,13 +747,13 @@ namespace GRK12_Reserve
                 }
 
                 Debug.Log("[GRK-12] Indexed WeaponDescriptor for " + definition.Id + " in " + WeaponDescriptorTable + ".");
-                if (definition.UseCustomIcon)
+                if (atlasIconApplied)
                 {
-                    Debug.Log("[GRK-12] " + definition.Id + " uses the custom AKS-74U icon asset when it is available; donor fallback is '" + definition.DonorId + "'.");
+                    Debug.Log("[GRK-12] " + definition.Id + " is using its shared weapon-atlas sprite.");
                 }
                 else
                 {
-                    Debug.Log("[GRK-12] " + definition.Id + " inherits its vanilla icon from donor '" + definition.DonorId + "'.");
+                    Debug.Log("[GRK-12] " + definition.Id + " is using vanilla donor visuals from '" + definition.DonorId + "'.");
                 }
                 return true;
             }
