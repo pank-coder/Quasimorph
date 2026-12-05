@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
+using System.IO;
 using MGSC;
 using UnityEngine;
 
@@ -21,8 +22,13 @@ namespace GRK12_Reserve
 
         private static bool _registered;
         private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        private const string StationLogoFileName = "grk12_station_emblem.png";
 
-        internal static void RegisterFactionAndMarsStation()
+        private static Texture2D _stationLogoTexture;
+        private static Sprite _stationLogoSprite;
+        private static bool _stationLogoLoadAttempted;
+
+        internal static void RegisterFactionAndMarsStation(string modContentPath)
         {
             if (_registered)
             {
@@ -32,6 +38,8 @@ namespace GRK12_Reserve
 
             try
             {
+                LoadStationLogo(modContentPath);
+
                 // Register each record independently. This also repairs a partial
                 // load (for example, faction exists but station did not) without
                 // attempting to insert duplicate IDs.
@@ -98,6 +106,8 @@ namespace GRK12_Reserve
 
             FactionDescriptor factionDescriptor = UnityEngine.Object.Instantiate(sourceFactionDescriptor);
             PortraitDescriptor portrait = UnityEngine.Object.Instantiate(sourcePortrait);
+            ApplyStationLogoToDescriptor(factionDescriptor, "faction");
+            ApplyStationLogoToDescriptor(portrait, "faction portrait");
 
             Data.Portraits.AddRecord("faction_" + FactionId, new()
             {
@@ -164,10 +174,17 @@ namespace GRK12_Reserve
                 throw new InvalidOperationException("Could not find vanilla Mars station template 'ShuCenter'.");
             }
 
+            var stationDescriptor = UnityEngine.Object.Instantiate(marsTemplate.ContentDescriptor);
+            if (stationDescriptor == null)
+            {
+                throw new InvalidOperationException("Could not clone the vanilla Mars station descriptor.");
+            }
+            ApplyStationLogoToDescriptor(stationDescriptor, "station");
+
             Data.Stations.AddRecord(StationId, new StationRecord
             {
                 Id = StationId,
-                ContentDescriptor = marsTemplate.ContentDescriptor,
+                ContentDescriptor = stationDescriptor,
                 SpaceObjectId = "mars",
                 InitialOwnerFactionId = FactionId,
                 Power = 0,
@@ -210,20 +227,21 @@ namespace GRK12_Reserve
             Dictionary<int, List<ContentDropRecord>> equipment =
                 GetOrCreateDropTable(factionTables, FactionId + "_rewardEquipment");
 
-            // Values are aligned with vanilla corporate reward tables.
-            AddDropReward(equipment, 1, "grk12_pm", 30, 100);
-            AddDropReward(equipment, 2, "grk12_aps", 25, 200);
-            AddDropReward(equipment, 2, "grk12_aks74u", 30, 180);
-            AddDropReward(equipment, 3, "grk12_ak74", 35, 280);
-            AddDropReward(equipment, 3, "grk12_bizon", 35, 240);
-            AddDropReward(equipment, 4, "grk12_rpk74", 35, 400);
-            AddDropReward(equipment, 4, "grk12_asval", 30, 500);
-            AddDropReward(equipment, 4, "grk12_ks23", 25, 350);
-            AddDropReward(equipment, 5, "grk12_pkm", 25, 600);
-            AddDropReward(equipment, 5, "grk12_svd", 25, 600);
-            AddDropReward(equipment, 5, "grk12_vss", 20, 625);
-            AddDropReward(equipment, 5, "grk12_groza", 25, 550);
-            AddDropReward(equipment, 5, "grk12_rpg6", 12, 750);
+            // Reward tier and points are read from the exact same balance definition
+            // used to create the weapon record, preventing tech/price drift.
+            AddWeaponReward(equipment, "grk12_pm", 30);
+            AddWeaponReward(equipment, "grk12_aps", 25);
+            AddWeaponReward(equipment, "grk12_aks74u", 30);
+            AddWeaponReward(equipment, "grk12_ak74", 35);
+            AddWeaponReward(equipment, "grk12_bizon", 35);
+            AddWeaponReward(equipment, "grk12_rpk74", 30);
+            AddWeaponReward(equipment, "grk12_asval", 30);
+            AddWeaponReward(equipment, "grk12_ks23", 25);
+            AddWeaponReward(equipment, "grk12_pkm", 25);
+            AddWeaponReward(equipment, "grk12_svd", 22);
+            AddWeaponReward(equipment, "grk12_vss", 20);
+            AddWeaponReward(equipment, "grk12_groza", 25);
+            AddWeaponReward(equipment, "grk12_rpg6", 12);
 
             // The old consumables table contained vodka only. Populate the starter pool.
             Dictionary<int, List<ContentDropRecord>> consumables =
@@ -272,6 +290,20 @@ namespace GRK12_Reserve
                 if (tier != null) count += tier.Count;
             }
             return count;
+        }
+
+        private static void AddWeaponReward(Dictionary<int, List<ContentDropRecord>> table,
+            string weaponId, int weight)
+        {
+            int techLevel;
+            int price;
+            if (!WeaponRegistrar.TryGetWeaponEconomy(weaponId, out techLevel, out price))
+            {
+                Debug.LogWarning("[GRK-12] No balance definition exists for faction weapon reward '" + weaponId + "'.");
+                return;
+            }
+
+            AddDropReward(table, techLevel, weaponId, weight, price);
         }
 
         private static void AddDropReward(Dictionary<int, List<ContentDropRecord>> table, int tier,
@@ -333,6 +365,156 @@ namespace GRK12_Reserve
                 type = type.BaseType;
             }
             return null;
+        }
+
+        private static void LoadStationLogo(string modContentPath)
+        {
+            if (_stationLogoSprite != null || _stationLogoLoadAttempted)
+            {
+                return;
+            }
+            _stationLogoLoadAttempted = true;
+
+            string logoPath = string.IsNullOrEmpty(modContentPath)
+                ? null
+                : Path.Combine(modContentPath, "content", "Stations", StationLogoFileName);
+
+            if (string.IsNullOrEmpty(logoPath) || !File.Exists(logoPath))
+            {
+                Debug.LogWarning("[GRK-12] Station emblem was not found: " + logoPath
+                    + ". The station will retain its cloned vanilla icon.");
+                return;
+            }
+
+            Texture2D texture = null;
+            try
+            {
+                byte[] imageBytes = File.ReadAllBytes(logoPath);
+                texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                if (!ImageConversion.LoadImage(texture, imageBytes))
+                {
+                    UnityEngine.Object.Destroy(texture);
+                    Debug.LogError("[GRK-12] Could not decode station emblem: " + logoPath);
+                    return;
+                }
+
+                texture.name = "grk12_station_emblem_texture";
+                texture.filterMode = FilterMode.Point;
+                texture.wrapMode = TextureWrapMode.Clamp;
+                texture.anisoLevel = 1;
+
+                Sprite sprite = Sprite.Create(texture,
+                    new Rect(0f, 0f, texture.width, texture.height),
+                    new Vector2(0.5f, 0.5f),
+                    Math.Max(1f, texture.width * 2f));
+
+                if (sprite == null)
+                {
+                    UnityEngine.Object.Destroy(texture);
+                    Debug.LogError("[GRK-12] Unity could not create the station emblem sprite.");
+                    return;
+                }
+
+                sprite.name = "grk12_station_emblem";
+                _stationLogoTexture = texture;
+                _stationLogoSprite = sprite;
+                Debug.Log("[GRK-12] Loaded GRK-12 station emblem: " + logoPath
+                    + " (" + texture.width + "x" + texture.height + ").");
+            }
+            catch (Exception exception)
+            {
+                if (texture != null) UnityEngine.Object.Destroy(texture);
+                Debug.LogError("[GRK-12] Failed to load station emblem: " + exception);
+            }
+        }
+
+        private static void ApplyStationLogoToDescriptor(object descriptor, string descriptorRole)
+        {
+            if (descriptor == null)
+            {
+                Debug.LogWarning("[GRK-12] Cannot apply station emblem: " + descriptorRole + " descriptor is null.");
+                return;
+            }
+            if (_stationLogoSprite == null || _stationLogoTexture == null)
+            {
+                Debug.LogWarning("[GRK-12] Station emblem is unavailable; " + descriptorRole
+                    + " descriptor keeps its cloned vanilla visual.");
+                return;
+            }
+
+            int replaced = 0;
+            List<string> candidates = new List<string>();
+            for (Type current = descriptor.GetType(); current != null; current = current.BaseType)
+            {
+                FieldInfo[] fields = current.GetFields(PrivateInstance | BindingFlags.DeclaredOnly);
+                foreach (FieldInfo field in fields)
+                {
+                    if (field.IsStatic) continue;
+                    bool acceptsSprite = field.FieldType.IsAssignableFrom(typeof(Sprite));
+                    bool acceptsTexture = field.FieldType.IsAssignableFrom(typeof(Texture2D));
+                    if (!acceptsSprite && !acceptsTexture) continue;
+
+                    candidates.Add(field.Name + ":" + field.FieldType.Name);
+                    if (!IsStationLogoMember(field.Name) || field.IsInitOnly) continue;
+
+                    try
+                    {
+                        field.SetValue(descriptor, acceptsSprite ? (object)_stationLogoSprite : _stationLogoTexture);
+                        replaced++;
+                    }
+                    catch (Exception exception)
+                    {
+                        Debug.LogWarning("[GRK-12] Could not set " + descriptorRole + " visual field '"
+                            + field.Name + "': " + exception.Message);
+                    }
+                }
+
+                PropertyInfo[] properties = current.GetProperties(PrivateInstance | BindingFlags.DeclaredOnly);
+                foreach (PropertyInfo property in properties)
+                {
+                    if (!property.CanWrite || property.GetIndexParameters().Length != 0) continue;
+                    bool acceptsSprite = property.PropertyType.IsAssignableFrom(typeof(Sprite));
+                    bool acceptsTexture = property.PropertyType.IsAssignableFrom(typeof(Texture2D));
+                    if (!acceptsSprite && !acceptsTexture) continue;
+
+                    candidates.Add(property.Name + ":" + property.PropertyType.Name);
+                    if (!IsStationLogoMember(property.Name)) continue;
+
+                    try
+                    {
+                        property.SetValue(descriptor,
+                            acceptsSprite ? (object)_stationLogoSprite : _stationLogoTexture, null);
+                        replaced++;
+                    }
+                    catch (Exception exception)
+                    {
+                        Debug.LogWarning("[GRK-12] Could not set " + descriptorRole + " visual property '"
+                            + property.Name + "': " + exception.Message);
+                    }
+                }
+            }
+
+            if (replaced == 0)
+            {
+                Debug.LogWarning("[GRK-12] No writable icon/portrait/logo member was found on "
+                    + descriptorRole + " descriptor type " + descriptor.GetType().FullName
+                    + ". Sprite/texture members: " + string.Join(", ", candidates.ToArray()));
+            }
+            else
+            {
+                Debug.Log("[GRK-12] Applied GRK-12 emblem to " + replaced + " visual member(s) on "
+                    + descriptorRole + " descriptor " + descriptor.GetType().Name + ".");
+            }
+        }
+
+        private static bool IsStationLogoMember(string memberName)
+        {
+            string normalized = memberName.ToLowerInvariant();
+            return normalized.Contains("icon")
+                || normalized.Contains("portrait")
+                || normalized.Contains("logo")
+                || normalized.Contains("emblem")
+                || normalized.Contains("sprite");
         }
 
         private static Dictionary<int, List<ContentDropRecord>> CreateEmptyTenTierDropTable()
