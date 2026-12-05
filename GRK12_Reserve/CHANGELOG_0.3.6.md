@@ -16,6 +16,14 @@
 - Keeps a single shared atlas file; 13 independent in-memory Sprite pairs are created from its 4×4 cells at runtime, without exporting individual weapon images.
 - Stops the near-white color keying step so light weapon highlights are preserved; the PNG alpha channel supplies the transparent background.
 
+## Bootstrap resilience
+
+- Split AfterBootstrap into independent guarded stages for weapon registration, company tech chip and faction/station setup. An error loading one stage no longer skips the later faction registration call.
+- Split faction registration into guarded alliance, core faction, portrait/logo, questline, station, reward and unit-drop stages.
+- Insert the core faction record before optional descriptor/portrait indexing and before station registration.
+- Apply logo sprites only after the records exist; a failed reflection-based icon assignment keeps the original image instead of cancelling faction creation.
+- Log the exact failing stage and write it to the GRK-12 diagnostic log for the next test.
+
 ## Weapon rebalance and synchronization
 
 - Reworked base damage, range, accuracy, falloff, magazine, reload, durability, tech tier and shop price for all 13 weapons.
