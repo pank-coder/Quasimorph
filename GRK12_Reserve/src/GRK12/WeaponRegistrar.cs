@@ -116,7 +116,7 @@ namespace GRK12_Reserve
                 9, 0.17f, 0.16f, 20, 3, 125, 2, false),
 
             // RPG-6 deliberately retains the RPG-77-like vanilla launcher model.
-            new WeaponDefinition("grk12_rpg6", "РПГ-6", "common_rocketlauncher_1", 5, 700, 4.2f, 50, 85, 0.00f, 1.60f,
+            new WeaponDefinition("grk12_rpg6", "РПГ-6", "common_rocketlauncher_1", 5, 700, 4.2f, 55, 100, 0.00f, 1.60f,
                 "RocketLauncher", "Launcher", "Rocket", "rocket_basic_ammo", new[] { "launcher_1" }, new[] { "single_load" },
                 6, 0.07f, 0.20f, 1, 5, 60, 2, false)
         };
