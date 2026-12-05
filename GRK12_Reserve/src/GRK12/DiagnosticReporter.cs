@@ -60,7 +60,22 @@ namespace GRK12_Reserve
             Initialize();
             Section("POST-BOOTSTRAP REGISTRY CHECK");
             CheckRecord("Faction", FactionRegistrar.FactionId, () => Data.Factions.GetRecord(FactionRegistrar.FactionId));
+            object factionRecord = SafeGet(() => Data.Factions.GetRecord(FactionRegistrar.FactionId));
+            if (factionRecord != null)
+            {
+                DumpMember(factionRecord, "Enabled");
+                DumpMember(factionRecord, "FactionType");
+                DumpMember(factionRecord, "AllianceType");
+                DumpMember(factionRecord, "InitialPower");
+                DumpMember(factionRecord, "InitialTechLevel");
+                DumpMember(factionRecord, "ContentDescriptor");
+            }
+            CheckDescriptor("factions", FactionRegistrar.FactionId);
             CheckRecord("Alliance", FactionRegistrar.AllianceId, () => Data.Alliances.GetRecord(FactionRegistrar.AllianceId));
+            CheckDescriptor("alliances", FactionRegistrar.AllianceId);
+            CheckRecord("Faction portrait", "faction_" + FactionRegistrar.FactionId,
+                () => Data.Portraits.GetRecord("faction_" + FactionRegistrar.FactionId));
+            CheckDescriptor("portraits", "faction_" + FactionRegistrar.FactionId);
             CheckRecord("Station", FactionRegistrar.StationId, () => Data.Stations.GetRecord(FactionRegistrar.StationId));
             CheckRecord("Tech chip root item", TechnologyRegistrar.CompanyChipId, () => Data.Items.GetRecord(TechnologyRegistrar.CompanyChipId));
 
