@@ -436,6 +436,14 @@ namespace GRK12_Reserve
                 }
 
                 Debug.Log("[GRK-12] Indexed WeaponDescriptor for " + definition.Id + " in " + WeaponDescriptorTable + ".");
+                if (definition.UseCustomIcon)
+                {
+                    Debug.Log("[GRK-12] " + definition.Id + " uses the custom AKS-74U icon asset when it is available; donor fallback is '" + definition.DonorId + "'.");
+                }
+                else
+                {
+                    Debug.Log("[GRK-12] " + definition.Id + " inherits its vanilla icon from donor '" + definition.DonorId + "'.");
+                }
                 return true;
             }
             catch (Exception exception)
