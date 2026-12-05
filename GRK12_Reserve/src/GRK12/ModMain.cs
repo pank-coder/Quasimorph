@@ -21,10 +21,12 @@ namespace GRK12_Reserve
         [Hook(ModHookType.AfterConfigsLoaded)]
         public static void AfterConfigsLoaded(IModContext context)
         {
-            // Vanilla item records and their descriptors are not fully populated yet.
-            // Weapon and datadisk registration is intentionally deferred to AfterBootstrap.
-            DiagnosticReporter.Mark("AfterConfigsLoaded", "Configuration stage complete; item registration deferred until AfterBootstrap.");
-            Debug.Log("[GRK-12] Configuration loaded; waiting for vanilla item registries.");
+            // Faction and alliance records must exist before the game finishes building
+            // its runtime faction state. Item records are still incomplete here, so
+            // weapons, the tech chip and reward tables remain deferred to AfterBootstrap.
+            DiagnosticReporter.Mark("AfterConfigsLoaded", "Configuration stage complete; registering faction core before runtime bootstrap.");
+            Debug.Log("[GRK-12] Configuration loaded; registering the GRK-12 faction core before runtime initialization.");
+            RunBootstrapStage("early faction and alliance registration", FactionRegistrar.RegisterFactionCoreEarly);
         }
 
         [Hook(ModHookType.AfterBootstrap)]
