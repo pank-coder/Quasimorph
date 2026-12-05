@@ -19,7 +19,7 @@ namespace GRK12_Reserve
         private const string WeaponDescriptorTable = "rangeweapons";
         private const string CategoryMilitary = "Military";
 
-        private const string WeaponAtlasFileName = "grk12_weapon_atlas.jfif";
+        private const string WeaponAtlasFileName = "grk12_weapon_atlas.png";
         private const int WeaponAtlasColumns = 4;
         private const int WeaponAtlasRows = 4;
         private const int WeaponAtlasWeaponCount = 13;
@@ -189,8 +189,8 @@ namespace GRK12_Reserve
             {
                 byte[] imageBytes = File.ReadAllBytes(atlasPath);
 
-                // Unity decodes JPEG/JFIF into RGB24. Copy it into a new RGBA32
-                // texture before applying the white-to-transparent color key.
+                // The replacement atlas is a transparent PNG. Keep its original
+                // alpha channel so the weapon edges remain clean without background keying.
                 decodedTexture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
                 if (!ImageConversion.LoadImage(decodedTexture, imageBytes))
                 {
@@ -222,8 +222,6 @@ namespace GRK12_Reserve
                 texture.anisoLevel = 1;
 
                 Color32[] pixels = texture.GetPixels32();
-                RemoveNearWhiteBackground(pixels);
-                texture.SetPixels32(pixels);
                 texture.Apply(false, false);
 
                 int cellWidth = texture.width / WeaponAtlasColumns;
@@ -289,27 +287,6 @@ namespace GRK12_Reserve
                 _weaponAtlasSmallIcons = null;
                 Debug.LogError("[GRK-12] Failed to load weapon atlas: " + exception);
                 return false;
-            }
-        }
-
-        private static void RemoveNearWhiteBackground(Color32[] pixels)
-        {
-            for (int i = 0; i < pixels.Length; i++)
-            {
-                Color32 pixel = pixels[i];
-                int min = Math.Min(pixel.r, Math.Min(pixel.g, pixel.b));
-                int max = Math.Max(pixel.r, Math.Max(pixel.g, pixel.b));
-
-                // The source atlas is JPEG/JFIF and therefore has no alpha channel.
-                // Convert near-white background pixels into transparency while keeping
-                // the dark, muted weapon palette intact.
-                if (min >= 220 && max - min <= 30)
-                {
-                    // The weapon palette is substantially darker than the plain white sheet.
-                    // A hard color key avoids leaving a pale JPEG halo around the sprites.
-                    pixel.a = 0;
-                    pixels[i] = pixel;
-                }
             }
         }
 
