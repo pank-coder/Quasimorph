@@ -20,6 +20,7 @@ namespace GRK12_Reserve
         {
             Debug.Log("[GRK-12] Registering Reserve Complex content.");
             WeaponRegistrar.RegisterAll(context.ModContentPath);
+            TechnologyRegistrar.RegisterCompanyTechChip();
         }
 
         [Hook(ModHookType.AfterBootstrap)]
@@ -69,7 +70,8 @@ namespace GRK12_Reserve
                 LocalizationRow("grk12_bizon", "PP-19 Bizon", "ПП-19 «Бизон»", "Soviet submachine gun", "Советский пистолет-пулемёт") +
                 LocalizationRow("grk12_ks23", "KS-23", "КС-23", "Large-caliber special-purpose shotgun", "Крупнокалиберный специальный карабин") +
                 LocalizationRow("grk12_groza", "OTs-14 Groza", "ОЦ-14 «Гроза»", "Soviet bullpup assault rifle", "Советский автомат компоновки булл-пап") +
-                LocalizationRow("grk12_rpg6", "RPG-6", "РПГ-6", "GRK-12 launcher prototype using a vanilla rocket launcher model", "Пусковая установка комплекса на базе штатной модели гранатомёта") ;
+                LocalizationRow("grk12_rpg6", "RPG-6", "РПГ-6", "GRK-12 launcher prototype using a vanilla rocket launcher model", "Пусковая установка комплекса на базе штатной модели гранатомёта") +
+                LocalizationRow("grk12_reserve_chip", "GRK-12 Corporate Tech Chip", "Техчип ГРК-12", "Corporate technology blueprint for GRK-12 equipment", "Корпоративный техчип для разблокировки вооружения ГРК-12");
         }
 
         private static string LocalizationRow(string id, string englishName, string russianName, string englishDesc, string russianDesc)
