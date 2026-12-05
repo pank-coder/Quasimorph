@@ -11,6 +11,8 @@ namespace GRK12_Reserve
         [Hook(ModHookType.BeforeBootstrap)]
         public static void BeforeBootstrap(IModContext context)
         {
+            DiagnosticReporter.Initialize();
+            DiagnosticReporter.Mark("BeforeBootstrap", "Harmony patch installation starting.");
             new Harmony("grk12.reserve").PatchAll(typeof(ModMain).Assembly);
             Debug.Log("[GRK-12] Harmony patches installed.");
         }
@@ -18,15 +20,19 @@ namespace GRK12_Reserve
         [Hook(ModHookType.AfterConfigsLoaded)]
         public static void AfterConfigsLoaded(IModContext context)
         {
+            DiagnosticReporter.Mark("AfterConfigsLoaded", "Registering weapons and content.");
             Debug.Log("[GRK-12] Registering Reserve Complex content.");
             WeaponRegistrar.RegisterAll(context.ModContentPath);
-            TechnologyRegistrar.RegisterCompanyTechChip();
+            bool chipRegistered = TechnologyRegistrar.RegisterCompanyTechChip();
+            DiagnosticReporter.Mark("TechChipRegistration", "success=" + chipRegistered);
         }
 
         [Hook(ModHookType.AfterBootstrap)]
         public static void AfterBootstrap(IModContext context)
         {
+            DiagnosticReporter.Mark("AfterBootstrap", "Faction/station registration starting.");
             FactionRegistrar.RegisterFactionAndMarsStation();
+            DiagnosticReporter.CheckAfterBootstrap();
         }
 
         [Hook(ModHookType.ResourcesLoad)]
