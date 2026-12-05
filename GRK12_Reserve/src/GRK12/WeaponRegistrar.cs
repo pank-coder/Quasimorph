@@ -136,7 +136,7 @@ namespace GRK12_Reserve
         {
             try
             {
-                BasePickupItemRecord existing = FindItem(definition.Id);
+                BasePickupItemRecord existing = FindWeaponRecord(definition.Id);
                 if (existing != null)
                 {
                     WeaponDescriptor existingDescriptor =
@@ -152,7 +152,7 @@ namespace GRK12_Reserve
                     return validExisting;
                 }
 
-                BasePickupItemRecord donor = FindItem(definition.DonorId);
+                BasePickupItemRecord donor = FindWeaponRecord(definition.DonorId);
                 if (donor == null || !IsWeaponRecord(donor))
                 {
                     Debug.LogError("[GRK-12] Donor weapon '" + definition.DonorId + "' was not found for " + definition.Id + ".");
@@ -231,7 +231,7 @@ namespace GRK12_Reserve
 
                 Data.Items.AddRecord(definition.Id, clone);
 
-                BasePickupItemRecord registeredItem = FindItem(definition.Id);
+                BasePickupItemRecord registeredItem = FindWeaponRecord(definition.Id);
                 WeaponDescriptor registeredDescriptor =
                     Data.Descriptors[WeaponDescriptorTable].GetDescriptor(definition.Id) as WeaponDescriptor;
 
@@ -303,6 +303,39 @@ namespace GRK12_Reserve
                     if (child != null && string.Equals(child.Id, id, StringComparison.OrdinalIgnoreCase)) return child;
                 }
             }
+            return null;
+        }
+
+        internal static BasePickupItemRecord FindWeaponRecord(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return null;
+
+            foreach (BasePickupItemRecord root in Data.Items.Records)
+            {
+                if (root == null) continue;
+
+                // Prefer a nested WeaponRecord over its CompositeItemRecord wrapper.
+                CompositeItemRecord composite = root as CompositeItemRecord;
+                if (composite != null && composite.Records != null)
+                {
+                    foreach (BasePickupItemRecord child in composite.Records)
+                    {
+                        if (child != null
+                            && string.Equals(child.Id, id, StringComparison.OrdinalIgnoreCase)
+                            && IsWeaponRecord(child))
+                        {
+                            return child;
+                        }
+                    }
+                }
+
+                if (string.Equals(root.Id, id, StringComparison.OrdinalIgnoreCase)
+                    && IsWeaponRecord(root))
+                {
+                    return root;
+                }
+            }
+
             return null;
         }
 
