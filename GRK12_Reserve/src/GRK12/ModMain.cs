@@ -37,7 +37,7 @@ namespace GRK12_Reserve
             DiagnosticReporter.Mark("TechChipRegistration", "success=" + chipRegistered);
 
             // Register faction rewards only after weapons and the company chip exist.
-            FactionRegistrar.RegisterFactionAndMarsStation();
+            FactionRegistrar.RegisterFactionAndMarsStation(context.ModContentPath);
             DiagnosticReporter.CheckAfterBootstrap();
         }
 
