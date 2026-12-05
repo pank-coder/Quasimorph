@@ -2,7 +2,7 @@
 
 ## Station identity
 
-- Replaced the first draft with a Quasimorph-style green CRT emblem at content/Stations/grk12_station_emblem.png: 48×48 logical pixel grid, nearest-neighbor enlargement to 576×576 PNG, each logical pixel rendered as a 12×12 block, six dark-to-phosphor green shades, binary transparency.
+- Finalized the Quasimorph-style green CRT half-star icon at `content/Stations/grk12_station_emblem.png`. The full PNG canvas is exactly 12×12 pixels including transparent padding; hard-edged pixels with a subdued dark-green half and phosphor-green half, no glow, gradients or antialiasing.
 - Loads the emblem once at bootstrap and attempts to apply it to icon/portrait/logo sprite or texture members on cloned faction, faction-portrait and station descriptors.
 - Uses the vanilla Mars surface military outpost SinkholeOasis as the station template (not the orbital ShuCenter), and clones its surface descriptor so the vanilla station is not mutated.
 - Preserves the SinkholeOasis surface mission, station type, Mars location, population and item-drop settings; the GRK-12 station remains capturable.
