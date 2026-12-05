@@ -78,7 +78,7 @@ namespace GRK12_Reserve
         }
 
         [Hook(ModHookType.ResourcesLoad)]
-        public static Object LoadResource(string path)
+        public static UnityEngine.Object LoadResource(string path)
         {
             if (path != "localization")
             {
