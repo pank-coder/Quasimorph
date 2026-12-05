@@ -27,14 +27,14 @@ namespace GRK12_Reserve
                     : "State Reserve Complex No. 12 was built to store weapons, repair equipment and keep Mars facilities self-sufficient. After the catastrophe, contact with central command was lost. The administration declared an emergency regime, and old production plans became the only law. Guards still patrol empty corridors, engineers maintain failing machinery, and every resource is accounted for. No one remembers who issues the orders or who is meant to receive them.";
 
                 ___db[language]["station.grk12_mars_pole.name"] = russian
-                    ? "Узел снабжения №12 «Полюс»"
-                    : "Supply Node No. 12 'Pole'";
+                    ? "Наземный узел снабжения №12 «Полюс»"
+                    : "Surface Supply Node No. 12 'Pole'";
                 ___db[language]["station.grk12_mars_pole.shortname"] = russian
                     ? "ПОЛЮС-12"
                     : "POLE-12";
                 ___db[language]["station.grk12_mars_pole.type"] = russian
-                    ? "Военная станция"
-                    : "Military station";
+                    ? "Наземная военная база"
+                    : "Surface military outpost";
             }
         }
     }
