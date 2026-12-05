@@ -36,26 +36,87 @@ namespace GRK12_Reserve
                 return;
             }
 
+            RunRegistrationStage("station logo load", delegate { LoadStationLogo(modContentPath); });
+            RunRegistrationStage("alliance", RegisterAlliance);
+            RunRegistrationStage("faction", RegisterFaction);
+
+            bool factionExists = Data.Factions.GetRecord(FactionId) != null;
+            if (!factionExists)
+            {
+                Debug.LogError("[GRK-12] Faction record is still missing after its registration stage. "
+                    + "Station, reward and unit-drop stages will be skipped.");
+                DiagnosticReporter.Mark("FactionRegistration", "FAILED: faction record missing after registration stage.");
+                return;
+            }
+
+            RunRegistrationStage("faction portrait/station emblem", ApplyFactionLogos);
+            RunRegistrationStage("faction questline", RegisterFactionQuestline);
+
+            // Station setup is optional relative to faction identity. A bad surface
+            // template or barter record must never prevent the faction itself from
+            // being registered and displayed.
+            RunRegistrationStage("Mars surface station", RegisterMarsStation);
+            RunRegistrationStage("faction rewards", RegisterFactionRewards);
+            RunRegistrationStage("unit drops", RegisterUnitDrops);
+
+            _registered = true;
+            DiagnosticReporter.Mark("FactionRegistration", "SUCCESS: faction record exists; station/reward stages were isolated.");
+            Debug.Log("[GRK-12] Faction registration completed. Faction exists: "
+                + (Data.Factions.GetRecord(FactionId) != null)
+                + "; station exists: " + (Data.Stations.GetRecord(StationId) != null) + ".");
+        }
+
+        private static void RunRegistrationStage(string stageName, Action action)
+        {
             try
             {
-                LoadStationLogo(modContentPath);
-
-                // Register each record independently. This also repairs a partial
-                // load (for example, faction exists but station did not) without
-                // attempting to insert duplicate IDs.
-                RegisterAlliance();
-                RegisterFaction();
-                RegisterFactionQuestline();
-                RegisterMarsStation();
-                RegisterFactionRewards();
-                RegisterUnitDrops();
-
-                _registered = true;
-                Debug.Log("[GRK-12] Registered faction GRK-12 and Mars station 'Pole'.");
+                Debug.Log("[GRK-12] Registration stage starting: " + stageName + ".");
+                action();
+                Debug.Log("[GRK-12] Registration stage completed: " + stageName + ".");
             }
             catch (Exception exception)
             {
-                Debug.LogError("[GRK-12] Faction/station registration failed: " + exception);
+                Debug.LogError("[GRK-12] Registration stage failed (" + stageName + "): " + exception);
+                DiagnosticReporter.Mark("RegistrationStageFailed", stageName + " | " + exception.GetType().Name + ": " + exception.Message);
+            }
+        }
+
+        private static void ApplyFactionLogos()
+        {
+            FactionDescriptor factionDescriptor =
+                Data.Descriptors["factions"].GetDescriptor(FactionId) as FactionDescriptor;
+            PortraitDescriptor portrait =
+                Data.Descriptors["portraits"].GetDescriptor("faction_" + FactionId) as PortraitDescriptor;
+
+            if (factionDescriptor != null)
+            {
+                ApplyStationLogoSafely(factionDescriptor, "faction");
+            }
+            else
+            {
+                Debug.LogWarning("[GRK-12] Faction descriptor index is missing; faction icon was left unchanged.");
+            }
+
+            if (portrait != null)
+            {
+                ApplyStationLogoSafely(portrait, "faction portrait");
+            }
+            else
+            {
+                Debug.LogWarning("[GRK-12] Faction portrait descriptor index is missing; portrait was left unchanged.");
+            }
+        }
+
+        private static void ApplyStationLogoSafely(object descriptor, string descriptorRole)
+        {
+            try
+            {
+                ApplyStationLogoToDescriptor(descriptor, descriptorRole);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning("[GRK-12] Could not apply station emblem to " + descriptorRole
+                    + "; keeping the original visual. " + exception);
             }
         }
 
@@ -106,8 +167,6 @@ namespace GRK12_Reserve
 
             FactionDescriptor factionDescriptor = UnityEngine.Object.Instantiate(sourceFactionDescriptor);
             PortraitDescriptor portrait = UnityEngine.Object.Instantiate(sourcePortrait);
-            ApplyStationLogoToDescriptor(factionDescriptor, "faction");
-            ApplyStationLogoToDescriptor(portrait, "faction portrait");
 
             Data.Portraits.AddRecord("faction_" + FactionId, new()
             {
@@ -178,8 +237,6 @@ namespace GRK12_Reserve
             {
                 throw new InvalidOperationException("Could not clone the vanilla Mars surface station descriptor.");
             }
-            ApplyStationLogoToDescriptor(stationDescriptor, "surface station");
-
             Data.Stations.AddRecord(StationId, new StationRecord
             {
                 Id = StationId,
@@ -201,6 +258,10 @@ namespace GRK12_Reserve
                 MaxPopulation = surfaceTemplate.MaxPopulation,
                 SpawnOnStart = true
             });
+
+            // The station record is committed before its optional visual is changed.
+            // A reflection issue with an icon field therefore cannot cancel faction registration.
+            ApplyStationLogoSafely(stationDescriptor, "surface station");
 
             if (Data.StationBarter.GetRecord(StationId) == null)
             {
