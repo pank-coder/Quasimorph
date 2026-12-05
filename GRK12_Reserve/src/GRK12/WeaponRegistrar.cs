@@ -19,7 +19,7 @@ namespace GRK12_Reserve
         private const string WeaponDescriptorTable = "rangeweapons";
         private const string CategoryMilitary = "Military";
 
-        private const string WeaponAtlasFileName = "grk12_weapon_atlas.jfif";
+        private const string WeaponAtlasFileName = "grk12_weapon_atlas.png";
         private const int WeaponAtlasColumns = 4;
         private const int WeaponAtlasRows = 4;
         private const int WeaponAtlasWeaponCount = 13;
@@ -78,52 +78,65 @@ namespace GRK12_Reserve
         // retain the corresponding base-game prefab/model and temporary visuals.
         private static readonly WeaponDefinition[] Arsenal = new[]
         {
-            new WeaponDefinition("grk12_aks74u", "АКС-74У", "military_assault_1", 2, 160, 2.7f, 6, 10, 0f, 1.5f,
+            new WeaponDefinition("grk12_pm", "ПМ", "military_pistol_1", 1, 90, 0.73f, 14, 22, 0.00f, 1.50f,
+                "Pistol", "Firearm", "Bullets", "small_basic_ammo", new[] { "pistol_1" }, new string[0],
+                5, 0.12f, 0.22f, 8, 2, 90, 2, true),
+            new WeaponDefinition("grk12_aps", "АПС", "pmc_pistol_3", 2, 175, 1.02f, 16, 24, 0.00f, 1.55f,
+                "Pistol", "Firearm", "Bullets", "small_basic_ammo", new[] { "pistol_1", "pistol_3" }, new string[0],
+                5, 0.10f, 0.22f, 20, 3, 100, 2, true),
+            new WeaponDefinition("grk12_aks74u", "АКС-74У", "military_assault_1", 2, 190, 2.7f, 18, 27, 0.00f, 1.55f,
                 "AssaultRifle", "Firearm", "Heavy", "rifle_basic_ammo", new[] { "rifle_1", "rifle_3" }, new string[0],
-                9, 0.10f, 0.15f, 30, 3, 110, 2, false, true),
-
-            new WeaponDefinition("grk12_pm", "ПМ", "military_pistol_1", 1, 85, 0.73f, 3, 6, 0.03f, 1.5f,
-                "Pistol", "Firearm", "Bullets", "small_basic_ammo", new[] { "pistol_1", "pistol_4" }, new string[0],
-                6, 0.08f, 0.22f, 8, 2, 95, 2, true),
-            new WeaponDefinition("grk12_aps", "АПС", "pmc_pistol_3", 3, 190, 1.02f, 4, 7, 0.04f, 1.55f,
-                "Pistol", "Firearm", "Bullets", "small_basic_ammo", new[] { "pistol_3", "pistol_5" }, new string[0],
-                7, 0.04f, 0.24f, 20, 3, 105, 2, true),
-
-            new WeaponDefinition("grk12_ak74", "АК-74", "military_assault_1", 3, 260, 3.4f, 7, 12, 0.04f, 1.65f,
+                8, 0.16f, 0.18f, 30, 3, 105, 2, false, true),
+            new WeaponDefinition("grk12_ak74", "АК-74", "military_assault_1", 3, 290, 3.4f, 23, 34, 0.00f, 1.65f,
                 "AssaultRifle", "Firearm", "Heavy", "rifle_basic_ammo", new[] { "rifle_3", "rifle_6" }, new string[0],
-                12, 0.16f, 0.16f, 30, 3, 135, 2, false),
-            new WeaponDefinition("grk12_rpk74", "РПК-74", "army_hmg_1", 4, 390, 5.0f, 8, 13, 0.04f, 1.7f,
-                "Machinegun", "Firearm", "Heavy", "rifle_basic_ammo", new[] { "rifle_5", "rifle_8" }, new[] { "bipod" },
-                13, 0.18f, 0.15f, 45, 4, 175, 2, false),
-            new WeaponDefinition("grk12_pkm", "ПКМ", "army_hmg_1", 5, 520, 7.5f, 9, 15, 0.05f, 1.8f,
-                "Machinegun", "Firearm", "Heavy", "rifle_basic_ammo", new[] { "rifle_5", "rifle_8" }, new[] { "bipod", "suppressive_fire" },
-                14, 0.12f, 0.17f, 100, 5, 210, 2, false),
-
-            new WeaponDefinition("grk12_svd", "СВД", "army_sniper_2", 5, 540, 4.3f, 12, 19, 0.08f, 2.0f,
-                "MarksmanRifle", "Firearm", "Heavy", "rifle_basic_ammo", new[] { "rifle_1" }, new[] { "optic_sight" },
-                16, 0.28f, 0.11f, 10, 4, 125, 2, false),
-            new WeaponDefinition("grk12_vss", "ВСС «Винторез»", "army_sniper_2", 5, 575, 2.6f, 8, 13, 0.08f, 1.9f,
-                "MarksmanRifle", "Firearm", "Heavy", "rifle_basic_ammo", new[] { "rifle_1" }, new[] { "suppressor", "optic_sight" },
-                10, 0.24f, 0.15f, 10, 3, 115, 2, false),
-            new WeaponDefinition("grk12_asval", "АС «Вал»", "military_assault_1", 5, 560, 3.2f, 8, 14, 0.06f, 1.8f,
-                "AssaultRifle", "Firearm", "Heavy", "rifle_basic_ammo", new[] { "rifle_3", "rifle_6" }, new[] { "suppressor" },
-                10, 0.20f, 0.16f, 20, 3, 125, 2, false),
-            new WeaponDefinition("grk12_bizon", "ПП-19 «Бизон»", "military_smg_1", 3, 265, 2.7f, 5, 9, 0.05f, 1.7f,
+                10, 0.18f, 0.15f, 30, 3, 130, 2, false),
+            new WeaponDefinition("grk12_bizon", "ПП-19 «Бизон»", "military_smg_1", 3, 250, 2.7f, 15, 23, 0.00f, 1.65f,
                 "Smg", "Firearm", "Bullets", "small_basic_ammo", new[] { "pistol_3", "pistol_5" }, new string[0],
-                8, 0.07f, 0.20f, 64, 4, 120, 2, false),
-            new WeaponDefinition("grk12_ks23", "КС-23", "common_shotgun_2", 4, 340, 5.2f, 10, 17, 0.02f, 1.7f,
+                7, 0.11f, 0.22f, 64, 4, 120, 2, false),
+            new WeaponDefinition("grk12_rpk74", "РПК-74", "army_hmg_1", 4, 400, 5.0f, 23, 35, 0.00f, 1.70f,
+                "Machinegun", "Firearm", "Heavy", "rifle_basic_ammo", new[] { "rifle_5", "rifle_8" }, new[] { "bipod" },
+                11, 0.20f, 0.14f, 45, 4, 165, 2, false),
+            new WeaponDefinition("grk12_asval", "АС «Вал»", "military_assault_1", 4, 450, 3.2f, 22, 33, 0.00f, 1.80f,
+                "AssaultRifle", "Firearm", "Heavy", "rifle_basic_ammo", new[] { "rifle_1", "rifle_3" }, new[] { "suppressor" },
+                9, 0.21f, 0.15f, 20, 3, 130, 2, false),
+            new WeaponDefinition("grk12_ks23", "КС-23", "common_shotgun_2", 4, 360, 5.2f, 31, 48, 0.00f, 1.65f,
                 "Shotgun", "Firearm", "Shells", "shotgun_shrapnel_ammo", new[] { "shotgun_narrow_1", "shotgun_wide_1" }, new[] { "single_load" },
-                8, 0.04f, 0.18f, 4, 5, 90, 2, false),
-            new WeaponDefinition("grk12_groza", "ОЦ-14 «Гроза»", "military_assault_1", 5, 475, 3.6f, 8, 14, 0.05f, 1.75f,
+                5, 0.10f, 0.24f, 4, 5, 90, 2, false),
+            new WeaponDefinition("grk12_pkm", "ПКМ", "army_hmg_1", 5, 560, 7.5f, 24, 36, 0.00f, 1.75f,
+                "Machinegun", "Firearm", "Heavy", "rifle_basic_ammo", new[] { "rifle_5", "rifle_8" }, new[] { "bipod", "suppressive_fire" },
+                12, 0.13f, 0.15f, 100, 5, 190, 2, false),
+            new WeaponDefinition("grk12_svd", "СВД", "army_sniper_2", 5, 600, 4.3f, 38, 56, 0.00f, 2.00f,
+                "MarksmanRifle", "Firearm", "Heavy", "rifle_basic_ammo", new[] { "rifle_1" }, new[] { "optic_sight" },
+                12, 0.32f, 0.09f, 10, 4, 120, 2, false),
+            new WeaponDefinition("grk12_vss", "ВСС «Винторез»", "army_sniper_2", 5, 590, 2.6f, 28, 40, 0.00f, 1.90f,
+                "MarksmanRifle", "Firearm", "Heavy", "rifle_basic_ammo", new[] { "rifle_1", "rifle_3" }, new[] { "suppressor", "optic_sight" },
+                9, 0.28f, 0.12f, 10, 3, 115, 2, false),
+            new WeaponDefinition("grk12_groza", "ОЦ-14 «Гроза»", "military_assault_1", 5, 500, 3.6f, 24, 36, 0.00f, 1.70f,
                 "AssaultRifle", "Firearm", "Heavy", "rifle_basic_ammo", new[] { "rifle_3", "rifle_6" }, new string[0],
-                10, 0.14f, 0.17f, 20, 3, 130, 2, false),
+                9, 0.17f, 0.16f, 20, 3, 125, 2, false),
 
-            // RPG-6 is temporarily mapped to the vanilla common rocket-launcher
-            // model (RPG-7-like silhouette) as requested. It is not a custom model.
-            new WeaponDefinition("grk12_rpg6", "РПГ-6", "common_rocketlauncher_1", 5, 650, 4.2f, 35, 75, 0.03f, 1.6f,
+            // RPG-6 deliberately retains the RPG-77-like vanilla launcher model.
+            new WeaponDefinition("grk12_rpg6", "РПГ-6", "common_rocketlauncher_1", 5, 700, 4.2f, 55, 100, 0.00f, 1.60f,
                 "RocketLauncher", "Launcher", "Rocket", "rocket_basic_ammo", new[] { "launcher_1" }, new[] { "single_load" },
-                8, 0.02f, 0.20f, 1, 5, 65, 2, false)
+                6, 0.07f, 0.20f, 1, 5, 60, 2, false)
         };
+
+        internal static bool TryGetWeaponEconomy(string weaponId, out int techLevel, out int price)
+        {
+            foreach (WeaponDefinition definition in Arsenal)
+            {
+                if (string.Equals(definition.Id, weaponId, StringComparison.OrdinalIgnoreCase))
+                {
+                    techLevel = definition.TechLevel;
+                    price = definition.Price;
+                    return true;
+                }
+            }
+
+            techLevel = 0;
+            price = 0;
+            return false;
+        }
 
 
         private static int GetWeaponAtlasIndex(string weaponId)
@@ -176,8 +189,8 @@ namespace GRK12_Reserve
             {
                 byte[] imageBytes = File.ReadAllBytes(atlasPath);
 
-                // Unity decodes JPEG/JFIF into RGB24. Copy it into a new RGBA32
-                // texture before applying the white-to-transparent color key.
+                // The replacement atlas is a transparent PNG. Keep its original
+                // alpha channel so the weapon edges remain clean without background keying.
                 decodedTexture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
                 if (!ImageConversion.LoadImage(decodedTexture, imageBytes))
                 {
@@ -209,8 +222,6 @@ namespace GRK12_Reserve
                 texture.anisoLevel = 1;
 
                 Color32[] pixels = texture.GetPixels32();
-                RemoveNearWhiteBackground(pixels);
-                texture.SetPixels32(pixels);
                 texture.Apply(false, false);
 
                 int cellWidth = texture.width / WeaponAtlasColumns;
@@ -276,27 +287,6 @@ namespace GRK12_Reserve
                 _weaponAtlasSmallIcons = null;
                 Debug.LogError("[GRK-12] Failed to load weapon atlas: " + exception);
                 return false;
-            }
-        }
-
-        private static void RemoveNearWhiteBackground(Color32[] pixels)
-        {
-            for (int i = 0; i < pixels.Length; i++)
-            {
-                Color32 pixel = pixels[i];
-                int min = Math.Min(pixel.r, Math.Min(pixel.g, pixel.b));
-                int max = Math.Max(pixel.r, Math.Max(pixel.g, pixel.b));
-
-                // The source atlas is JPEG/JFIF and therefore has no alpha channel.
-                // Convert near-white background pixels into transparency while keeping
-                // the dark, muted weapon palette intact.
-                if (min >= 220 && max - min <= 30)
-                {
-                    // The weapon palette is substantially darker than the plain white sheet.
-                    // A hard color key avoids leaving a pale JPEG halo around the sprites.
-                    pixel.a = 0;
-                    pixels[i] = pixel;
-                }
             }
         }
 
@@ -474,7 +464,11 @@ namespace GRK12_Reserve
                 }
 
                 Debug.Log("[GRK-12] Registered " + definition.Name + " (" + definition.Id
-                    + ") with faction category and matching rangeweapons descriptor.");
+                    + ") | tech=" + definition.TechLevel + " | price=" + definition.Price
+                    + " | damage=" + definition.DamageMin + "-" + definition.DamageMax
+                    + " | range=" + definition.Range + " | magazine=" + definition.Magazine
+                    + " | reload=" + definition.Reload + " | firemodes=" + string.Join(",", definition.Firemodes)
+                    + " | faction category and rangeweapons descriptor validated.");
                 return true;
             }
             catch (Exception exception)

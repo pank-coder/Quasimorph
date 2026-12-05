@@ -1,4 +1,5 @@
-﻿using HarmonyLib;
+﻿using System;
+using HarmonyLib;
 using MGSC;
 using UnityEngine;
 
@@ -29,20 +30,55 @@ namespace GRK12_Reserve
         [Hook(ModHookType.AfterBootstrap)]
         public static void AfterBootstrap(IModContext context)
         {
-            DiagnosticReporter.Mark("AfterBootstrap", "Vanilla registries are available; registering arsenal and company chip.");
+            DiagnosticReporter.Mark("AfterBootstrap", "Vanilla registries are available; registering content in isolated stages.");
             Debug.Log("[GRK-12] Registering Reserve Complex content after vanilla bootstrap.");
 
-            WeaponRegistrar.RegisterAll(context.ModContentPath);
-            bool chipRegistered = TechnologyRegistrar.RegisterCompanyTechChip();
-            DiagnosticReporter.Mark("TechChipRegistration", "success=" + chipRegistered);
+            // Each stage is isolated: an atlas, weapon or tech-chip failure must not
+            // abort faction registration. The faction and station remain independently loadable.
+            RunBootstrapStage("weapon arsenal", delegate
+            {
+                WeaponRegistrar.RegisterAll(context.ModContentPath);
+            });
 
-            // Register faction rewards only after weapons and the company chip exist.
-            FactionRegistrar.RegisterFactionAndMarsStation();
-            DiagnosticReporter.CheckAfterBootstrap();
+            RunBootstrapStage("company tech chip", delegate
+            {
+                bool chipRegistered = TechnologyRegistrar.RegisterCompanyTechChip();
+                DiagnosticReporter.Mark("TechChipRegistration", "success=" + chipRegistered);
+            });
+
+            RunBootstrapStage("faction and Mars surface station", delegate
+            {
+                FactionRegistrar.RegisterFactionAndMarsStation(context.ModContentPath);
+            });
+
+            RunBootstrapStage("post-bootstrap diagnostics", DiagnosticReporter.CheckAfterBootstrap);
+        }
+
+        private static void RunBootstrapStage(string stageName, Action action)
+        {
+            try
+            {
+                DiagnosticReporter.Mark("BootstrapStage", "starting " + stageName);
+                action();
+                Debug.Log("[GRK-12] Bootstrap stage completed: " + stageName + ".");
+            }
+            catch (Exception exception)
+            {
+                Debug.LogError("[GRK-12] Bootstrap stage failed (" + stageName + "): " + exception);
+                try
+                {
+                    DiagnosticReporter.Mark("BootstrapStageFailed",
+                        stageName + " | " + exception.GetType().Name + ": " + exception.Message);
+                }
+                catch
+                {
+                    // Logging failure must never stop unrelated mod registration stages.
+                }
+            }
         }
 
         [Hook(ModHookType.ResourcesLoad)]
-        public static Object LoadResource(string path)
+        public static UnityEngine.Object LoadResource(string path)
         {
             if (path != "localization")
             {
