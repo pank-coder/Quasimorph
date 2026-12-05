@@ -244,6 +244,8 @@ namespace GRK12_Reserve
             AddDropReward(chips, 2, "mercenary_chip", 15, 270);
             AddDropReward(chips, 3, "class_chip", 15, 210);
             AddDropReward(chips, 5, "medium_chip", 35, 270);
+            // Vanilla corporations expose a faction-specific company tech chip at level 10.
+            AddDropReward(chips, 10, TechnologyRegistrar.CompanyChipId, 95, 650);
 
             Debug.Log("[GRK-12] Reward tables ready: equipment=" + CountDropRecords(equipment)
                 + ", consumables=" + CountDropRecords(consumables)
