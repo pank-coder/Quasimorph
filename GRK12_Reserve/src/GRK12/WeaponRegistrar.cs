@@ -441,8 +441,8 @@ namespace GRK12_Reserve
             }
 
             object mainIcon = GetMember(descriptorClone, "_icon");
-            object smallIcon = GetMember(descriptorClone, "_smallIcon");
-            if (mainIcon == null || smallIcon == null)
+            object descriptorSmallIcon = GetMember(descriptorClone, "_smallIcon");
+            if (mainIcon == null || descriptorSmallIcon == null)
             {
                 Debug.LogError("[GRK-12] Weapon descriptor for " + definition.Id
                     + " has no complete main/small icon pair after donor/custom icon assignment.");
