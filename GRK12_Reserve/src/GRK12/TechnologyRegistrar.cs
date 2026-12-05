@@ -206,9 +206,14 @@ namespace GRK12_Reserve
             Type targetType = target.GetType();
             PropertyInfo property = targetType.GetProperty(memberName, MemberFlags);
             FieldInfo field = FindField(targetType, memberName);
-            Type collectionType = property != null && property.CanWrite
+            if (field == null && property != null)
+            {
+                field = FindBackingField(targetType, memberName);
+            }
+
+            Type collectionType = property != null
                 ? property.PropertyType
-                : field != null && !field.IsInitOnly ? field.FieldType : null;
+                : field != null ? field.FieldType : null;
 
             if (collectionType == null) return false;
 
@@ -271,6 +276,11 @@ namespace GRK12_Reserve
             }
 
             FieldInfo field = FindField(type, name);
+            if (field == null && property != null)
+            {
+                field = FindBackingField(type, name);
+            }
+
             if (field != null && !field.IsInitOnly)
             {
                 try
@@ -306,6 +316,17 @@ namespace GRK12_Reserve
             for (Type current = type; current != null; current = current.BaseType)
             {
                 FieldInfo field = current.GetField(name, MemberFlags | BindingFlags.DeclaredOnly);
+                if (field != null) return field;
+            }
+            return null;
+        }
+
+        private static FieldInfo FindBackingField(Type type, string propertyName)
+        {
+            string backingFieldName = "<" + propertyName + ">k__BackingField";
+            for (Type current = type; current != null; current = current.BaseType)
+            {
+                FieldInfo field = current.GetField(backingFieldName, MemberFlags | BindingFlags.DeclaredOnly);
                 if (field != null) return field;
             }
             return null;
