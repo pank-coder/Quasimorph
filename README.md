@@ -13,7 +13,7 @@
 ## Структура
 
 - `GRK12_Reserve/src/GRK12` — исходники.
-- `GRK12_Reserve/content` — ресурсы, которые копируются в папку мода; 13 иконок оружия берутся из единого атласа `Weapons/grk12_weapon_atlas.jfif`, а знак станции хранится в `Stations/grk12_station_emblem.png`.
+- `GRK12_Reserve/content` — ресурсы, которые копируются в папку мода; 13 иконок оружия берутся из единого атласа `Weapons/grk12_weapon_atlas.png`, а знак станции хранится в `Stations/grk12_station_emblem.png`; наземная станция основана на марсианском `SinkholeOasis`.
 - `GRK12_Reserve/references` — исходные листы концептов оружия; в игровой пакет не копируются.
 
 Изменения 0.3.6 описаны в `GRK12_Reserve/CHANGELOG_0.3.6.md`; параметры оружия — в `GRK12_Reserve/WEAPON_BALANCE_0.3.6.md`. Предыдущие изменения — в файлах `CHANGELOG_*.md`.
