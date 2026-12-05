@@ -165,59 +165,126 @@ namespace GRK12_Reserve
                 return;
             }
 
-            // ShuCenter is an existing Mars orbital station. Reusing its
-            // descriptor and mission template keeps the first test independent
-            // from custom textures and custom map packs.
-            StationRecord marsTemplate = Data.Stations.GetRecord("ShuCenter");
-            if (marsTemplate == null)
+            // Use the real Mars surface military outpost as the template.
+            // Sinkhole Oasis is a ground station, unlike the orbital Shu Center.
+            StationRecord surfaceTemplate = Data.Stations.GetRecord("SinkholeOasis");
+            if (surfaceTemplate == null)
             {
-                throw new InvalidOperationException("Could not find vanilla Mars station template 'ShuCenter'.");
+                throw new InvalidOperationException("Could not find vanilla Mars surface station template 'SinkholeOasis'.");
             }
 
-            var stationDescriptor = UnityEngine.Object.Instantiate(marsTemplate.ContentDescriptor);
+            var stationDescriptor = UnityEngine.Object.Instantiate(surfaceTemplate.ContentDescriptor);
             if (stationDescriptor == null)
             {
-                throw new InvalidOperationException("Could not clone the vanilla Mars station descriptor.");
+                throw new InvalidOperationException("Could not clone the vanilla Mars surface station descriptor.");
             }
-            ApplyStationLogoToDescriptor(stationDescriptor, "station");
+            ApplyStationLogoToDescriptor(stationDescriptor, "surface station");
 
             Data.Stations.AddRecord(StationId, new StationRecord
             {
                 Id = StationId,
                 ContentDescriptor = stationDescriptor,
-                SpaceObjectId = "mars",
+                SpaceObjectId = surfaceTemplate.SpaceObjectId,
                 InitialOwnerFactionId = FactionId,
                 Power = 0,
                 PowerGain = 2,
-                TechLevelGain = 1,
+                // TechLevelGain is the station's science/technology progression output.
+                TechLevelGain = 2,
                 UncapturableByDefault = false,
-                CaptureChance = 0.2f,
-                MissionTemplateId = marsTemplate.MissionTemplateId,
-                MissionNameTemplateId = marsTemplate.MissionNameTemplateId,
-                BramfaturaId = marsTemplate.BramfaturaId,
-                StationType = "SpaceStation",
-                SpaceObjectItemDropPercent = 0.1f,
-                InitialPopulation = 35000,
-                MaxPopulation = 50000,
+                CaptureChance = surfaceTemplate.CaptureChance,
+                MissionTemplateId = surfaceTemplate.MissionTemplateId,
+                MissionNameTemplateId = surfaceTemplate.MissionNameTemplateId,
+                BramfaturaId = surfaceTemplate.BramfaturaId,
+                StationType = surfaceTemplate.StationType,
+                SpaceObjectItemDropPercent = surfaceTemplate.SpaceObjectItemDropPercent,
+                InitialPopulation = surfaceTemplate.InitialPopulation,
+                MaxPopulation = surfaceTemplate.MaxPopulation,
                 SpawnOnStart = true
             });
 
             if (Data.StationBarter.GetRecord(StationId) == null)
             {
+                StationBarterRecord surfaceBarterTemplate = Data.StationBarter.GetRecord("SinkholeOasis");
+
+                List<string> corpProduce = surfaceBarterTemplate == null
+                    ? new List<string>()
+                    : CloneReceiptList(surfaceBarterTemplate.CorpProduceItems);
+                List<string> corpConsume = surfaceBarterTemplate == null
+                    ? new List<string>()
+                    : CloneReceiptList(surfaceBarterTemplate.CorpAdditionalConsumeItems);
+                List<string> civProduce = surfaceBarterTemplate == null
+                    ? new List<string>()
+                    : CloneReceiptList(surfaceBarterTemplate.CivResProduceItems);
+                List<string> civConsume = surfaceBarterTemplate == null
+                    ? new List<string>()
+                    : CloneReceiptList(surfaceBarterTemplate.CivResAdditionalConsumeItems);
+                List<string> quasiProduce = surfaceBarterTemplate == null
+                    ? new List<string>()
+                    : CloneReceiptList(surfaceBarterTemplate.QuasiProduceItems);
+                List<string> quasiConsume = surfaceBarterTemplate == null
+                    ? new List<string>()
+                    : CloneReceiptList(surfaceBarterTemplate.QuasiAdditionalConsumeItems);
+                List<string> pirateProduce = surfaceBarterTemplate == null
+                    ? new List<string>()
+                    : CloneReceiptList(surfaceBarterTemplate.PiratesProduceItems);
+                List<string> pirateConsume = surfaceBarterTemplate == null
+                    ? new List<string>()
+                    : CloneReceiptList(surfaceBarterTemplate.PiratesAdditionalConsumeItems);
+
+                // Add a real scientific production loop to the corporate station.
+                // lab_basic: AI modules -> research disks + tech progress.
+                // device_science: research disks + welding machines -> scientific equipment.
+                // use_science: scientific equipment -> additional tech progress.
+                // lab_engineer: military parts -> prototype schematics + tech progress.
+                AddReceiptOnce(corpProduce, "lab_basic");
+                AddReceiptOnce(corpProduce, "device_science");
+                AddReceiptOnce(corpProduce, "use_science");
+                AddReceiptOnce(corpProduce, "lab_engineer");
+
+                if (surfaceBarterTemplate == null)
+                {
+                    Debug.LogWarning("[GRK-12] No Sinkhole Oasis barter template was found; created the surface station with its own science receipts only.");
+                }
+
                 Data.StationBarter.AddRecord(StationId, new StationBarterRecord
                 {
                     Id = StationId,
                     ContentDescriptor = null,
-                    CorpProduceItems = [],
-                    CorpAdditionalConsumeItems = [],
-                    CivResProduceItems = [],
-                    CivResAdditionalConsumeItems = [],
-                    QuasiProduceItems = [],
-                    QuasiAdditionalConsumeItems = [],
-                    PiratesProduceItems = [],
-                    PiratesAdditionalConsumeItems = []
+                    CorpProduceItems = corpProduce,
+                    CorpAdditionalConsumeItems = corpConsume,
+                    CivResProduceItems = civProduce,
+                    CivResAdditionalConsumeItems = civConsume,
+                    QuasiProduceItems = quasiProduce,
+                    QuasiAdditionalConsumeItems = quasiConsume,
+                    PiratesProduceItems = pirateProduce,
+                    PiratesAdditionalConsumeItems = pirateConsume
                 });
+
+                Debug.Log("[GRK-12] Surface station barter registered. Corporate science receipts: lab_basic, device_science, use_science, lab_engineer.");
             }
+        }
+
+        private static List<string> CloneReceiptList(List<string> source)
+        {
+            return source == null ? new List<string>() : new List<string>(source);
+        }
+
+        private static void AddReceiptOnce(List<string> receiptIds, string receiptId)
+        {
+            if (receiptIds == null || string.IsNullOrEmpty(receiptId))
+            {
+                return;
+            }
+
+            foreach (string existingId in receiptIds)
+            {
+                if (string.Equals(existingId, receiptId, StringComparison.OrdinalIgnoreCase))
+                {
+                    return;
+                }
+            }
+
+            receiptIds.Add(receiptId);
         }
 
         private static void RegisterFactionRewards()
