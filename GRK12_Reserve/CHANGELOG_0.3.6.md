@@ -4,8 +4,17 @@
 
 - Replaced the first draft with a Quasimorph-style green CRT emblem at content/Stations/grk12_station_emblem.png: 48×48 logical pixel grid, nearest-neighbor enlargement to 576×576 PNG, each logical pixel rendered as a 12×12 block, six dark-to-phosphor green shades, binary transparency.
 - Loads the emblem once at bootstrap and attempts to apply it to icon/portrait/logo sprite or texture members on cloned faction, faction-portrait and station descriptors.
-- Clones the vanilla Mars station descriptor instead of reusing the original ShuCenter descriptor, avoiding shared-object mutation.
-- Logs all sprite/texture candidates if a descriptor exposes no writable icon-like member; the mod falls back to the cloned vanilla visual rather than failing faction registration.
+- Uses the vanilla Mars surface military outpost SinkholeOasis as the station template (not the orbital ShuCenter), and clones its surface descriptor so the vanilla station is not mutated.
+- Preserves the SinkholeOasis surface mission, station type, Mars location, population and item-drop settings; the GRK-12 station remains capturable.
+
+- Sets station PowerGain to 2 and TechLevelGain (science/technology progression) to 2.
+- Copies the base surface outpost's barter setup and adds corporate science receipts: lab_basic, device_science, use_science and lab_engineer. This enables research disks, scientific equipment, prototype schematics and technology progress through station production.
+
+## Weapon atlas
+
+- Replaces the old JFIF sheet with the newly uploaded transparent PNG atlas at content/Weapons/grk12_weapon_atlas.png.
+- Keeps a single shared atlas file; 13 independent in-memory Sprite pairs are created from its 4×4 cells at runtime, without exporting individual weapon images.
+- Stops the near-white color keying step so light weapon highlights are preserved; the PNG alpha channel supplies the transparent background.
 
 ## Weapon rebalance and synchronization
 
