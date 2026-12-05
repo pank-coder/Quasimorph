@@ -5,7 +5,15 @@
 ## Сборка
 
 1. Установите .NET SDK 8.
-2. Укажите путь к игровым сборкам через локальный `Directory.Build.user.props` на основе `GRK12_Reserve/Directory.Build.user.props.example`.
+2. При необходимости скопируйте `GRK12_Reserve/Directory.Build.user.props.example` в `GRK12_Reserve/Directory.Build.user.props` и укажите путь к установленной игре.
 3. Запустите `GRK12_Reserve/build.bat`.
 
-Исправления 0.3.1 описаны в `GRK12_Reserve/CHANGELOG_0.3.1.md`.
+Сборка копирует DLL, manifest и ресурсы в `LocalUserPresets/GRK12_Reserve`.
+
+## Структура
+
+- `GRK12_Reserve/src/GRK12` — исходники.
+- `GRK12_Reserve/content` — ресурсы, которые копируются в папку мода.
+- `GRK12_Reserve/references` — исходные листы концептов оружия; в игровой пакет не копируются.
+
+Изменения 0.3.2 описаны в `GRK12_Reserve/CHANGELOG_0.3.2.md`.
