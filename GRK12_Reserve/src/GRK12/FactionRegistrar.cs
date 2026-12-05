@@ -168,13 +168,9 @@ namespace GRK12_Reserve
             FactionDescriptor factionDescriptor = UnityEngine.Object.Instantiate(sourceFactionDescriptor);
             PortraitDescriptor portrait = UnityEngine.Object.Instantiate(sourcePortrait);
 
-            Data.Portraits.AddRecord("faction_" + FactionId, new()
-            {
-                Id = "faction_" + FactionId,
-                ContentDescriptor = portrait
-            });
-            Data.Descriptors["portraits"].AddDescriptor("faction_" + FactionId, portrait);
-
+            // Insert the faction's core record first. Portrait/icon indexing is
+            // ancillary and is handled independently so a visual issue cannot
+            // prevent the corporation from appearing in the game.
             Data.Factions.AddRecord(FactionId, new()
             {
                 Id = FactionId,
@@ -196,7 +192,41 @@ namespace GRK12_Reserve
                 CanBeCaptured = true,
                 CanBeTraded = true
             });
-            Data.Descriptors["factions"].AddDescriptor(FactionId, factionDescriptor);
+            Debug.Log("[GRK-12] Core faction record inserted.");
+
+            if (Data.Portraits.GetRecord("faction_" + FactionId) == null)
+            {
+                Data.Portraits.AddRecord("faction_" + FactionId, new()
+                {
+                    Id = "faction_" + FactionId,
+                    ContentDescriptor = portrait
+                });
+            }
+
+            try
+            {
+                Data.Descriptors["factions"].AddDescriptor(FactionId, factionDescriptor);
+                Debug.Log("[GRK-12] Faction descriptor indexed.");
+            }
+            catch (Exception exception)
+            {
+                Debug.LogError("[GRK-12] Faction record exists, but descriptor indexing failed: " + exception);
+            }
+
+            try
+            {
+                if (Data.Descriptors["portraits"].GetDescriptor("faction_" + FactionId) == null)
+                {
+                    Data.Descriptors["portraits"].AddDescriptor("faction_" + FactionId, portrait);
+                }
+            }
+            catch (Exception exception)
+            {
+                Debug.LogError("[GRK-12] Faction record exists, but portrait indexing failed: " + exception);
+            }
+
+            Debug.Log("[GRK-12] Faction core registration finished. Exists="
+                + (Data.Factions.GetRecord(FactionId) != null) + ".");
         }
 
         private static void RegisterFactionQuestline()
