@@ -116,75 +116,177 @@ namespace GRK12_Reserve
 
         public static void RegisterAll(string modContentPath)
         {
-            Debug.Log("[GRK-12] Registering arsenal. Weapon count: " + Arsenal.Length);
+            int registered = 0;
+            int total = Arsenal.Length;
+            Debug.Log("[GRK-12] Registering arsenal. Weapon count: " + total);
+
             foreach (WeaponDefinition definition in Arsenal)
             {
-                RegisterWeapon(definition, modContentPath);
+                if (RegisterWeapon(definition, modContentPath))
+                {
+                    registered++;
+                }
             }
+
+            Debug.Log("[GRK-12] Weapon registration completed: " + registered + "/" + total
+                + " records have a faction category and a matching rangeweapons descriptor.");
         }
 
-        private static void RegisterWeapon(WeaponDefinition definition, string modContentPath)
+        private static bool RegisterWeapon(WeaponDefinition definition, string modContentPath)
         {
             try
             {
-                if (FindItem(definition.Id) != null)
+                BasePickupItemRecord existing = FindItem(definition.Id);
+                if (existing != null)
                 {
-                    Debug.Log("[GRK-12] " + definition.Id + " is already registered; skipping duplicate.");
-                    return;
+                    WeaponDescriptor existingDescriptor =
+                        Data.Descriptors[WeaponDescriptorTable].GetDescriptor(definition.Id) as WeaponDescriptor;
+                    bool validExisting = existingDescriptor != null
+                        && HasStringCollectionValue(existing, "Categories", FactionRegistrar.FactionId);
+
+                    if (!validExisting)
+                    {
+                        Debug.LogError("[GRK-12] Existing item '" + definition.Id
+                            + "' is incomplete: faction category or rangeweapons descriptor is missing.");
+                    }
+                    return validExisting;
                 }
 
                 BasePickupItemRecord donor = FindItem(definition.DonorId);
                 if (donor == null || !IsWeaponRecord(donor))
                 {
                     Debug.LogError("[GRK-12] Donor weapon '" + definition.DonorId + "' was not found for " + definition.Id + ".");
-                    return;
+                    return false;
                 }
 
                 BasePickupItemRecord clone = ShallowClone(donor) as BasePickupItemRecord;
                 if (clone == null || !TrySetMember(clone, "Id", definition.Id))
                 {
                     Debug.LogError("[GRK-12] Failed to clone or assign ID for " + definition.Id + ".");
-                    return;
+                    return false;
                 }
 
                 TrySetMember(clone, "ItemClass", "Weapon");
-                TrySetMember(clone, "TechLevel", definition.TechLevel);
-                TrySetMember(clone, "Price", definition.Price);
-                TrySetMember(clone, "Weight", definition.Weight);
                 TrySetMember(clone, "InventorySortOrder", definition.TechLevel);
-                TrySetMember(clone, "InventoryWidthSize", definition.InventoryWidth);
-                TrySetMember(clone, "WeaponClass", definition.WeaponClass);
-                TrySetMember(clone, "WeaponSubClass", definition.WeaponSubClass);
                 TrySetMember(clone, "IsMelee", false);
-                TrySetStringCollection(clone, "Categories", new[] { FactionRegistrar.FactionId, CategoryMilitary });
 
-                SetDamage(clone, definition.DamageMin, definition.DamageMax, definition.CritChance, definition.CritDamage);
-                TrySetStringCollection(clone, "Firemodes", definition.Firemodes);
-                TrySetStringCollection(clone, "Traits", definition.Traits);
-                TrySetMember(clone, "RequiredAmmo", definition.RequiredAmmo);
-                TrySetMember(clone, "DefaultAmmoId", definition.DefaultAmmoId);
-                TrySetStringCollection(clone, "OverrideAmmo", new string[0]);
-                TrySetMember(clone, "Range", definition.Range);
+                // These fields are required for the faction technology/gear list.
+                // A partially configured record must not be inserted into Data.Items.
+                bool requiredFieldsSet =
+                    TrySetMember(clone, "TechLevel", definition.TechLevel)
+                    && TrySetMember(clone, "Price", definition.Price)
+                    && TrySetMember(clone, "Weight", definition.Weight)
+                    && TrySetMember(clone, "InventoryWidthSize", definition.InventoryWidth)
+                    && TrySetMember(clone, "WeaponClass", definition.WeaponClass)
+                    && TrySetMember(clone, "WeaponSubClass", definition.WeaponSubClass)
+                    && TrySetMember(clone, "RequiredAmmo", definition.RequiredAmmo)
+                    && TrySetMember(clone, "DefaultAmmoId", definition.DefaultAmmoId)
+                    && TrySetMember(clone, "Range", definition.Range)
+                    && TrySetMember(clone, "ReloadDuration", definition.Reload)
+                    && TrySetMember(clone, "MagazineCapacity", definition.Magazine)
+                    && TrySetMember(clone, "MaxDurability", definition.Durability)
+                    && TrySetMember(clone, "CanPutInVest", definition.CanPutInVest);
+
+                if (!requiredFieldsSet)
+                {
+                    Debug.LogError("[GRK-12] Required weapon fields could not be assigned for " + definition.Id + "; record skipped.");
+                    return false;
+                }
+
+                if (!HasStringCollectionValueAfterSet(clone, "Categories",
+                        new[] { FactionRegistrar.FactionId, CategoryMilitary }))
+                {
+                    Debug.LogError("[GRK-12] Faction categories could not be assigned for " + definition.Id + "; record skipped.");
+                    return false;
+                }
+
+                if (!SetDamage(clone, definition.DamageMin, definition.DamageMax,
+                        definition.CritChance, definition.CritDamage))
+                {
+                    Debug.LogError("[GRK-12] Damage data could not be assigned for " + definition.Id + "; record skipped.");
+                    return false;
+                }
+
+                if (!TrySetStringCollection(clone, "Firemodes", definition.Firemodes)
+                    || !TrySetStringCollection(clone, "Traits", definition.Traits)
+                    || !TrySetStringCollection(clone, "OverrideAmmo", new string[0]))
+                {
+                    Debug.LogError("[GRK-12] Weapon collections could not be assigned for " + definition.Id + "; record skipped.");
+                    return false;
+                }
+
                 TrySetMember(clone, "BonusAccuracy", definition.Accuracy);
                 TrySetMember(clone, "BonusScatterAngle", 0f);
                 TrySetMember(clone, "Falloff", definition.Falloff);
-                TrySetMember(clone, "ReloadDuration", definition.Reload);
-                TrySetMember(clone, "MagazineCapacity", definition.Magazine);
                 TrySetMember(clone, "MinRandomAmmoCount", Math.Max(1, definition.Magazine / 6));
-                TrySetMember(clone, "MaxDurability", definition.Durability);
                 TrySetMember(clone, "MinDurabilityAfterRepair", 0);
                 TrySetMember(clone, "Unbreakable", false);
-                TrySetMember(clone, "IsImplicit", false);
-                TrySetMember(clone, "CanPutInVest", definition.CanPutInVest);
 
-                CloneAndRetargetDescriptor(donor, clone, definition, modContentPath);
+                if (!CloneAndRetargetDescriptor(donor, clone, definition, modContentPath))
+                {
+                    Debug.LogError("[GRK-12] Weapon '" + definition.Id
+                        + "' was not added because its descriptor could not be indexed.");
+                    return false;
+                }
+
                 Data.Items.AddRecord(definition.Id, clone);
-                Debug.Log("[GRK-12] Registered " + definition.Name + " (" + definition.Id + ") using vanilla donor '" + definition.DonorId + "'.");
+
+                BasePickupItemRecord registeredItem = FindItem(definition.Id);
+                WeaponDescriptor registeredDescriptor =
+                    Data.Descriptors[WeaponDescriptorTable].GetDescriptor(definition.Id) as WeaponDescriptor;
+
+                if (registeredItem == null || registeredDescriptor == null
+                    || !HasStringCollectionValue(registeredItem, "Categories", FactionRegistrar.FactionId))
+                {
+                    Debug.LogError("[GRK-12] Post-registration validation failed for " + definition.Id + ".");
+                    return false;
+                }
+
+                Debug.Log("[GRK-12] Registered " + definition.Name + " (" + definition.Id
+                    + ") with faction category and matching rangeweapons descriptor.");
+                return true;
             }
             catch (Exception exception)
             {
                 Debug.LogError("[GRK-12] Registration failed for " + definition.Id + ": " + exception);
+                return false;
             }
+        }
+
+        private static bool HasStringCollectionValueAfterSet(object target, string memberName, string[] expectedValues)
+        {
+            if (!TrySetStringCollection(target, memberName, expectedValues))
+            {
+                return false;
+            }
+
+            foreach (string expected in expectedValues)
+            {
+                if (!HasStringCollectionValue(target, memberName, expected))
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        private static bool HasStringCollectionValue(object target, string memberName, string expectedValue)
+        {
+            object value = GetMember(target, memberName);
+            IEnumerable values = value as IEnumerable;
+            if (values == null)
+            {
+                return false;
+            }
+
+            foreach (object entry in values)
+            {
+                if (entry != null && string.Equals(entry.ToString(), expectedValue, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private static BasePickupItemRecord FindItem(string id)
@@ -212,52 +314,69 @@ namespace GRK12_Reserve
             return itemClass != null && string.Equals(itemClass.ToString(), "Weapon", StringComparison.OrdinalIgnoreCase);
         }
 
-        private static void SetDamage(BasePickupItemRecord record, int minDamage, int maxDamage, float critChance, float critDamage)
+        private static bool SetDamage(BasePickupItemRecord record, int minDamage, int maxDamage, float critChance, float critDamage)
         {
             object damage = GetMember(record, "Damage");
-            if (damage == null) return;
+            if (damage == null) return false;
+
             object damageClone = ShallowClone(damage);
-            if (damageClone == null) return;
-            TrySetMember(damageClone, "minDmg", minDamage);
-            TrySetMember(damageClone, "maxDmg", maxDamage);
-            TrySetMember(damageClone, "critChance", critChance);
-            TrySetMember(damageClone, "critDmg", critDamage);
-            TrySetMember(record, "Damage", damageClone);
+            if (damageClone == null) return false;
+
+            bool valuesSet =
+                TrySetMember(damageClone, "minDmg", minDamage)
+                && TrySetMember(damageClone, "maxDmg", maxDamage)
+                && TrySetMember(damageClone, "critChance", critChance)
+                && TrySetMember(damageClone, "critDmg", critDamage);
+
+            if (!valuesSet || !TrySetMember(record, "Damage", damageClone))
+            {
+                return false;
+            }
+
+            object assignedDamage = GetMember(record, "Damage");
+            return assignedDamage != null;
         }
 
-        private static void CloneAndRetargetDescriptor(BasePickupItemRecord donor, BasePickupItemRecord clone,
+        private static bool CloneAndRetargetDescriptor(BasePickupItemRecord donor, BasePickupItemRecord clone,
             WeaponDefinition definition, string modContentPath)
         {
-            // In Quasimorph 1.0.3 weapon records store their descriptor in ItemDesc.
-            // ContentDescriptor is used by faction/station records, not weapon records.
             object descriptor = GetMember(donor, "ItemDesc") ?? GetMember(donor, "ContentDescriptor");
             if (descriptor == null)
             {
-                Debug.LogError("[GRK-12] Donor '" + definition.DonorId + "' has no ItemDesc/ContentDescriptor; " + definition.Id + " cannot be registered correctly.");
-                return;
+                Debug.LogError("[GRK-12] Donor '" + definition.DonorId + "' has no weapon descriptor for " + definition.Id + ".");
+                return false;
             }
 
             object descriptorClone;
             UnityEngine.Object unityObject = descriptor as UnityEngine.Object;
-            if (unityObject != null) descriptorClone = UnityEngine.Object.Instantiate(unityObject);
-            else descriptorClone = ShallowClone(descriptor);
+            if (unityObject != null)
+            {
+                descriptorClone = UnityEngine.Object.Instantiate(unityObject);
+            }
+            else
+            {
+                descriptorClone = ShallowClone(descriptor);
+            }
 
             if (descriptorClone == null)
             {
                 Debug.LogError("[GRK-12] Could not clone weapon descriptor for " + definition.Id + ".");
-                return;
+                return false;
             }
 
             TrySetMember(descriptorClone, "ItemId", definition.Id);
+
             bool itemDescAssigned = TrySetMember(clone, "ItemDesc", descriptorClone);
             if (!itemDescAssigned)
             {
-                // Compatibility fallback for record variants exposing ContentDescriptor.
                 itemDescAssigned = TrySetMember(clone, "ContentDescriptor", descriptorClone);
             }
-            if (!itemDescAssigned)
+
+            object assignedItemDesc = GetMember(clone, "ItemDesc");
+            if (!itemDescAssigned || !object.ReferenceEquals(assignedItemDesc, descriptorClone))
             {
-                Debug.LogError("[GRK-12] Could not assign cloned ItemDesc to " + definition.Id + ".");
+                Debug.LogError("[GRK-12] Cloned descriptor was not assigned to ItemDesc for " + definition.Id + ".");
+                return false;
             }
 
             if (definition.UseCustomIcon)
@@ -265,26 +384,64 @@ namespace GRK12_Reserve
                 string iconPath = string.IsNullOrEmpty(modContentPath)
                     ? null
                     : Path.Combine(modContentPath, "content", "Weapons", "grk12_aks74u_sprite_icon.png");
-                Debug.Log("[GRK-12] AKS-74U icon path: " + iconPath + "; exists: " + (!string.IsNullOrEmpty(iconPath) && File.Exists(iconPath)));
+
                 Sprite smallIcon;
                 Sprite icon = LoadInventorySprite(iconPath, out smallIcon);
                 if (icon != null)
                 {
                     bool mainAssigned = TrySetMember(descriptorClone, "_icon", icon);
                     bool smallAssigned = TrySetMember(descriptorClone, "_smallIcon", smallIcon);
-                    Debug.Log("[GRK-12] AKS-74U icon assignment: main=" + mainAssigned + ", small=" + smallAssigned);
+
+                    if (!mainAssigned || !smallAssigned)
+                    {
+                        Debug.LogWarning("[GRK-12] Could not replace both AKS-74U icon fields; donor icon remains as fallback.");
+                    }
+                    else
+                    {
+                        Debug.Log("[GRK-12] Loaded AKS-74U icon " + iconPath + ".");
+                    }
+                }
+                else
+                {
+                    Debug.LogWarning("[GRK-12] AKS-74U custom icon could not be loaded; using the donor icon.");
                 }
             }
 
             WeaponDescriptor weaponDescriptor = descriptorClone as WeaponDescriptor;
-            if (weaponDescriptor != null)
+            if (weaponDescriptor == null)
             {
-                Data.Descriptors[WeaponDescriptorTable].AddDescriptor(definition.Id, weaponDescriptor);
-                Debug.Log("[GRK-12] Registered WeaponDescriptor for " + definition.Id + "; ItemDesc assigned=" + itemDescAssigned + ".");
+                Debug.LogError("[GRK-12] Descriptor for " + definition.Id + " is not a WeaponDescriptor (actual: "
+                    + descriptorClone.GetType().FullName + ").");
+                return false;
             }
-            else
+
+            try
             {
-                Debug.LogError("[GRK-12] Cloned descriptor for " + definition.Id + " is not a WeaponDescriptor (actual: " + descriptorClone.GetType().FullName + ").");
+                var descriptorTable = Data.Descriptors[WeaponDescriptorTable];
+                if (descriptorTable == null)
+                {
+                    Debug.LogError("[GRK-12] Descriptor table '" + WeaponDescriptorTable + "' is null.");
+                    return false;
+                }
+
+                descriptorTable.AddDescriptor(definition.Id, weaponDescriptor);
+
+                WeaponDescriptor indexedDescriptor =
+                    descriptorTable.GetDescriptor(definition.Id) as WeaponDescriptor;
+
+                if (!object.ReferenceEquals(indexedDescriptor, weaponDescriptor))
+                {
+                    Debug.LogError("[GRK-12] Descriptor table did not return the descriptor registered for " + definition.Id + ".");
+                    return false;
+                }
+
+                Debug.Log("[GRK-12] Indexed WeaponDescriptor for " + definition.Id + " in " + WeaponDescriptorTable + ".");
+                return true;
+            }
+            catch (Exception exception)
+            {
+                Debug.LogError("[GRK-12] Descriptor indexing failed for " + definition.Id + ": " + exception);
+                return false;
             }
         }
 
@@ -314,9 +471,16 @@ namespace GRK12_Reserve
                 texture.anisoLevel = 1;
 
                 Rect spriteRect = new Rect(0f, 0f, texture.width, texture.height);
-                Sprite icon = Sprite.Create(texture, spriteRect, new Vector2(0.5f, 0.5f), 200f);
+
+                // The replacement sprite is high-resolution (1456x720), while the previous
+                // in-game icon was 100x50. Scale PPU with texture width so both sprites occupy
+                // the same UI/world dimensions instead of making the technology cards enormous.
+                float iconPixelsPerUnit = Math.Max(1f, texture.width * 2f);
+                float smallIconPixelsPerUnit = Math.Max(1f, texture.width);
+
+                Sprite icon = Sprite.Create(texture, spriteRect, new Vector2(0.5f, 0.5f), iconPixelsPerUnit);
                 icon.name = "grk12_aks74u_sprite_icon";
-                smallIcon = Sprite.Create(texture, spriteRect, new Vector2(0.5f, 0.5f), 100f);
+                smallIcon = Sprite.Create(texture, spriteRect, new Vector2(0.5f, 0.5f), smallIconPixelsPerUnit);
                 smallIcon.name = "grk12_aks74u_sprite_small_icon";
                 return icon;
             }
@@ -382,54 +546,93 @@ namespace GRK12_Reserve
             return false;
         }
 
-        private static void TrySetStringCollection(object target, string memberName, string[] values)
+        private static bool TrySetStringCollection(object target, string memberName, string[] values)
         {
-            if (target == null) return;
+            if (target == null) return false;
+
             Type targetType = target.GetType();
             Type collectionType = null;
             PropertyInfo property = targetType.GetProperty(memberName, MemberFlags);
-            if (property != null && property.CanWrite) collectionType = property.PropertyType;
+            if (property != null && property.CanWrite)
+            {
+                collectionType = property.PropertyType;
+            }
+
             FieldInfo field = FindFieldInHierarchy(targetType, memberName);
-            if (collectionType == null && field != null && !field.IsInitOnly) collectionType = field.FieldType;
-            if (collectionType == null) return;
+            if (collectionType == null && field != null && !field.IsInitOnly)
+            {
+                collectionType = field.FieldType;
+            }
+
+            if (collectionType == null)
+            {
+                return false;
+            }
 
             try
             {
                 if (collectionType.IsArray)
                 {
-                    Array array = Array.CreateInstance(collectionType.GetElementType(), values.Length);
-                    for (int i = 0; i < values.Length; i++) array.SetValue(ConvertValue(values[i], collectionType.GetElementType()), i);
-                    TrySetMember(target, memberName, array);
-                    return;
+                    Type elementType = collectionType.GetElementType();
+                    Array array = Array.CreateInstance(elementType, values.Length);
+                    for (int i = 0; i < values.Length; i++)
+                    {
+                        array.SetValue(ConvertValue(values[i], elementType), i);
+                    }
+                    return TrySetMember(target, memberName, array);
                 }
 
-                Type elementType = typeof(string);
+                Type elementTypeForList = typeof(string);
                 if (collectionType.IsGenericType)
                 {
                     Type[] arguments = collectionType.GetGenericArguments();
-                    if (arguments.Length == 1) elementType = arguments[0];
+                    if (arguments.Length == 1)
+                    {
+                        elementTypeForList = arguments[0];
+                    }
                 }
 
-                Type listType = typeof(List<>).MakeGenericType(elementType);
+                Type listType = typeof(List<>).MakeGenericType(elementTypeForList);
                 IList list = Activator.CreateInstance(listType) as IList;
-                if (list == null) return;
-                foreach (string value in values) list.Add(ConvertValue(value, elementType));
+                if (list == null)
+                {
+                    return false;
+                }
+
+                foreach (string value in values)
+                {
+                    list.Add(ConvertValue(value, elementTypeForList));
+                }
+
                 if (collectionType.IsAssignableFrom(listType))
                 {
-                    TrySetMember(target, memberName, list);
-                    return;
+                    return TrySetMember(target, memberName, list);
                 }
 
-                IList existingList = GetMember(target, memberName) as IList;
-                if (existingList != null)
+                // Support concrete IList implementations without touching a collection
+                // that may still be shared with the vanilla donor after MemberwiseClone.
+                if (!collectionType.IsAbstract && !collectionType.IsInterface
+                    && typeof(IList).IsAssignableFrom(collectionType))
                 {
-                    existingList.Clear();
-                    foreach (string value in values) existingList.Add(ConvertValue(value, elementType));
+                    IList concreteList = Activator.CreateInstance(collectionType) as IList;
+                    if (concreteList == null)
+                    {
+                        return false;
+                    }
+
+                    foreach (string value in values)
+                    {
+                        concreteList.Add(ConvertValue(value, elementTypeForList));
+                    }
+                    return TrySetMember(target, memberName, concreteList);
                 }
+
+                return false;
             }
             catch (Exception exception)
             {
                 Debug.LogWarning("[GRK-12] Could not set collection '" + memberName + "': " + exception.Message);
+                return false;
             }
         }
 
