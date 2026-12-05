@@ -278,6 +278,13 @@ namespace GRK12_Reserve
             string itemId, int weight, int points)
         {
             if (table == null) return;
+            if (WeaponRegistrar.FindItem(itemId) == null)
+            {
+                Debug.LogWarning("[GRK-12] Skipping reward '" + itemId
+                    + "' at tech level " + tier + " because its item record is not registered.");
+                return;
+            }
+
             if (!table.ContainsKey(tier)) table[tier] = new List<ContentDropRecord>();
             foreach (ContentDropRecord existing in table[tier])
             {
