@@ -182,11 +182,13 @@ namespace GRK12_Reserve
                     return false;
                 }
 
-                if (texture.width % WeaponAtlasColumns != 0 || texture.height % WeaponAtlasRows != 0)
+                int atlasWidth = texture.width;
+                int atlasHeight = texture.height;
+                if (atlasWidth % WeaponAtlasColumns != 0 || atlasHeight % WeaponAtlasRows != 0)
                 {
                     UnityEngine.Object.Destroy(texture);
                     Debug.LogError("[GRK-12] Weapon atlas dimensions must be divisible by 4. Actual: "
-                        + texture.width + "x" + texture.height + ".");
+                        + atlasWidth + "x" + atlasHeight + ".");
                     return false;
                 }
 
@@ -276,15 +278,12 @@ namespace GRK12_Reserve
                 // The source atlas is JPEG/JFIF and therefore has no alpha channel.
                 // Convert near-white background pixels into transparency while keeping
                 // the dark, muted weapon palette intact.
-                if (min >= 230 && max - min <= 28)
+                if (min >= 220 && max - min <= 30)
                 {
-                    int brightness = (pixel.r + pixel.g + pixel.b) / 3;
-                    int alpha = Mathf.Clamp((252 - brightness) * 255 / 22, 0, 255);
-                    if (alpha < pixel.a)
-                    {
-                        pixel.a = (byte)alpha;
-                        pixels[i] = pixel;
-                    }
+                    // The weapon palette is substantially darker than the plain white sheet.
+                    // A hard color key avoids leaving a pale JPEG halo around the sprites.
+                    pixel.a = 0;
+                    pixels[i] = pixel;
                 }
             }
         }
