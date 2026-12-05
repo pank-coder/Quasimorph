@@ -5,6 +5,7 @@
 - Register the GRK-12 alliance and core faction record during `AfterConfigsLoaded`, before the game completes runtime faction initialization.
 - Keep weapons, technology chip, faction rewards, unit drops and the Mars surface station deferred to `AfterBootstrap`, when item registries are available.
 - Make faction and alliance descriptor indexing idempotent so a partial early registration can be repaired in the later bootstrap stage.
+- Keep the early faction-core path independent from `Data.Portraits`; portrait records and portrait visuals are registered later, after bootstrap.
 - Expand diagnostics to report the faction's enabled state, type, alliance link, descriptor and portrait indexes.
 
 ## Validation status
