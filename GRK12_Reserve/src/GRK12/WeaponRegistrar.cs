@@ -171,26 +171,37 @@ namespace GRK12_Reserve
             }
 
             Texture2D texture = null;
+            Texture2D decodedTexture = null;
             try
             {
                 byte[] imageBytes = File.ReadAllBytes(atlasPath);
-                texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-                if (!ImageConversion.LoadImage(texture, imageBytes))
+
+                // Unity decodes JPEG/JFIF into RGB24. Copy it into a new RGBA32
+                // texture before applying the white-to-transparent color key.
+                decodedTexture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                if (!ImageConversion.LoadImage(decodedTexture, imageBytes))
                 {
-                    UnityEngine.Object.Destroy(texture);
+                    UnityEngine.Object.Destroy(decodedTexture);
+                    decodedTexture = null;
                     Debug.LogError("[GRK-12] Could not decode the weapon atlas: " + atlasPath);
                     return false;
                 }
 
-                int atlasWidth = texture.width;
-                int atlasHeight = texture.height;
+                int atlasWidth = decodedTexture.width;
+                int atlasHeight = decodedTexture.height;
                 if (atlasWidth % WeaponAtlasColumns != 0 || atlasHeight % WeaponAtlasRows != 0)
                 {
-                    UnityEngine.Object.Destroy(texture);
+                    UnityEngine.Object.Destroy(decodedTexture);
+                    decodedTexture = null;
                     Debug.LogError("[GRK-12] Weapon atlas dimensions must be divisible by 4. Actual: "
                         + atlasWidth + "x" + atlasHeight + ".");
                     return false;
                 }
+
+                texture = new Texture2D(atlasWidth, atlasHeight, TextureFormat.RGBA32, false);
+                texture.SetPixels32(decodedTexture.GetPixels32());
+                UnityEngine.Object.Destroy(decodedTexture);
+                decodedTexture = null;
 
                 texture.name = "grk12_weapon_atlas";
                 texture.filterMode = FilterMode.Point;
@@ -258,6 +269,7 @@ namespace GRK12_Reserve
             }
             catch (Exception exception)
             {
+                if (decodedTexture != null) UnityEngine.Object.Destroy(decodedTexture);
                 if (texture != null) UnityEngine.Object.Destroy(texture);
                 _weaponAtlasTexture = null;
                 _weaponAtlasIcons = null;
