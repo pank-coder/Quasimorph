@@ -440,6 +440,15 @@ namespace GRK12_Reserve
                 }
             }
 
+            object mainIcon = GetMember(descriptorClone, "_icon");
+            object smallIcon = GetMember(descriptorClone, "_smallIcon");
+            if (mainIcon == null || smallIcon == null)
+            {
+                Debug.LogError("[GRK-12] Weapon descriptor for " + definition.Id
+                    + " has no complete main/small icon pair after donor/custom icon assignment.");
+                return false;
+            }
+
             WeaponDescriptor weaponDescriptor = descriptorClone as WeaponDescriptor;
             if (weaponDescriptor == null)
             {
