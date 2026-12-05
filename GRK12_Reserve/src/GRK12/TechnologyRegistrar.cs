@@ -95,7 +95,7 @@ namespace GRK12_Reserve
 
                 foreach (string unlockId in UnlockIds)
                 {
-                    if (WeaponRegistrar.FindItem(unlockId) == null)
+                    if (WeaponRegistrar.FindWeaponRecord(unlockId) == null)
                     {
                         Debug.LogError("[GRK-12] Company chip references missing item '" + unlockId + "'.");
                         return false;
