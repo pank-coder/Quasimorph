@@ -18,6 +18,7 @@ namespace GRK12_Reserve
     {
         private static readonly object Sync = new object();
         private static bool _initialized;
+        private static bool _factionUiSurfaceLogged;
         private static string _logPath;
 
         private static readonly string[] WeaponIds =
@@ -60,6 +61,7 @@ namespace GRK12_Reserve
             Initialize();
             Section("POST-BOOTSTRAP REGISTRY CHECK");
             CheckRecord("Faction", FactionRegistrar.FactionId, () => Data.Factions.GetRecord(FactionRegistrar.FactionId));
+            CheckRegistryEnumeration("Faction", Data.Factions, FactionRegistrar.FactionId);
             object factionRecord = SafeGet(() => Data.Factions.GetRecord(FactionRegistrar.FactionId));
             if (factionRecord != null)
             {
@@ -68,6 +70,14 @@ namespace GRK12_Reserve
                 DumpMember(factionRecord, "AllianceType");
                 DumpMember(factionRecord, "InitialPower");
                 DumpMember(factionRecord, "InitialTechLevel");
+                DumpMember(factionRecord, "SpawnMissionChance");
+                DumpMember(factionRecord, "GuardCreatureId");
+                DumpMember(factionRecord, "CEOGuardCreatureId");
+                DumpMember(factionRecord, "AgentCreatureId");
+                DumpMember(factionRecord, "CeoMobClassId");
+                DumpMember(factionRecord, "ItemDropCategories");
+                DumpMember(factionRecord, "CanBeCaptured");
+                DumpMember(factionRecord, "CanBeTraded");
                 DumpMember(factionRecord, "ContentDescriptor");
                 CheckObject("Faction ContentDescriptor payload", GetMember(factionRecord, "ContentDescriptor"));
                 string allianceLink = GetMember(factionRecord, "AllianceType") as string;
@@ -79,6 +89,7 @@ namespace GRK12_Reserve
 
             object allianceRecord = SafeGet(() => Data.Alliances.GetRecord(FactionRegistrar.AllianceId));
             CheckRecord("Alliance", FactionRegistrar.AllianceId, () => Data.Alliances.GetRecord(FactionRegistrar.AllianceId));
+            CheckRegistryEnumeration("Alliance", Data.Alliances, FactionRegistrar.AllianceId);
             if (allianceRecord != null)
                 CheckObject("Alliance ContentDescriptor payload", GetMember(allianceRecord, "ContentDescriptor"));
             CheckDescriptor("alliances", FactionRegistrar.AllianceId);
@@ -90,6 +101,7 @@ namespace GRK12_Reserve
                 CheckObject("Portrait ContentDescriptor payload", GetMember(portraitRecord, "ContentDescriptor"));
             CheckDescriptor("portraits", "faction_" + FactionRegistrar.FactionId);
             CheckRecord("Station", FactionRegistrar.StationId, () => Data.Stations.GetRecord(FactionRegistrar.StationId));
+            CheckDescriptor("stations", FactionRegistrar.StationId);
             CheckRecord("Tech chip root item", TechnologyRegistrar.CompanyChipId, () => Data.Items.GetRecord(TechnologyRegistrar.CompanyChipId));
 
             object chipRoot = SafeGet(() => Data.Items.GetRecord(TechnologyRegistrar.CompanyChipId));
@@ -188,6 +200,98 @@ namespace GRK12_Reserve
             {
                 DumpMember(value, "Id");
                 Write("  RuntimeType: " + value.GetType().FullName);
+            }
+        }
+
+        internal static void CheckFactionUiDiscovery()
+        {
+            if (_factionUiSurfaceLogged) return;
+            _factionUiSurfaceLogged = true;
+
+            Section("FACTION UI DISCOVERY");
+            object factionRecord = SafeGet(() => Data.Factions.GetRecord(FactionRegistrar.FactionId));
+            CheckRegistryEnumeration("Faction at main menu", Data.Factions, FactionRegistrar.FactionId);
+            if (factionRecord != null)
+            {
+                DumpMember(factionRecord, "Enabled");
+                DumpMember(factionRecord, "FactionType");
+                DumpMember(factionRecord, "AllianceType");
+                DumpMember(factionRecord, "CEOGuardCreatureId");
+                DumpMember(factionRecord, "ContentDescriptor");
+            }
+
+            Assembly gameAssembly = typeof(FactionRecord).Assembly;
+            DumpRelevantTypeSurface(gameAssembly.GetType("MGSC.FactionsScreen", false));
+            DumpRelevantTypeSurface(gameAssembly.GetType("MGSC.Faction", false));
+            DumpRelevantTypeSurface(typeof(Data));
+        }
+
+        private static void CheckRegistryEnumeration(string label, object registry, string expectedId)
+        {
+            object records = GetMember(registry, "Records");
+            IEnumerable entries = records as IEnumerable;
+            if (entries == null)
+            {
+                Write("[INFO] " + label + " registry does not expose an enumerable Records member.");
+                return;
+            }
+
+            int count = 0;
+            bool found = false;
+            foreach (object entry in entries)
+            {
+                if (entry == null) continue;
+                count++;
+                object id = GetMember(entry, "Id");
+                if (id != null && string.Equals(id.ToString(), expectedId, StringComparison.OrdinalIgnoreCase))
+                    found = true;
+            }
+
+            Write((found ? "[PASS] " : "[FAIL] ") + label + " Records enumeration "
+                + (found ? "contains '" : "does not contain '") + expectedId
+                + "' (enumerated " + count + " records).");
+        }
+
+        private static void DumpRelevantTypeSurface(Type type)
+        {
+            if (type == null) return;
+            Write("[TYPE] " + type.FullName);
+
+            FieldInfo[] fields = type.GetFields(BindingFlags.Instance | BindingFlags.Static
+                | BindingFlags.Public | BindingFlags.NonPublic);
+            foreach (FieldInfo field in fields)
+            {
+                string name = field.Name.ToLowerInvariant();
+                if (name.Contains("faction") || name.Contains("alliance")
+                    || name.Contains("record") || name.Contains("list"))
+                    Write("  [FIELD] " + field.FieldType.Name + " " + field.Name);
+            }
+
+            PropertyInfo[] properties = type.GetProperties(BindingFlags.Instance | BindingFlags.Static
+                | BindingFlags.Public | BindingFlags.NonPublic);
+            foreach (PropertyInfo property in properties)
+            {
+                string name = property.Name.ToLowerInvariant();
+                if (name.Contains("faction") || name.Contains("alliance")
+                    || name.Contains("record") || name.Contains("list"))
+                    Write("  [PROPERTY] " + property.PropertyType.Name + " " + property.Name);
+            }
+
+            MethodInfo[] methods = type.GetMethods(BindingFlags.Instance | BindingFlags.Static
+                | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
+            int written = 0;
+            foreach (MethodInfo method in methods)
+            {
+                string name = method.Name.ToLowerInvariant();
+                if (!(name.Contains("faction") || name.Contains("initialize")
+                    || name.Contains("configure") || name.Contains("refresh")
+                    || name.Contains("populate") || name.Contains("build"))) continue;
+                if (written++ >= 30) break;
+                var parameters = new List<string>();
+                foreach (ParameterInfo parameter in method.GetParameters())
+                    parameters.Add(parameter.ParameterType.Name + " " + parameter.Name);
+                Write("  [METHOD] " + method.ReturnType.Name + " " + method.Name
+                    + "(" + string.Join(", ", parameters.ToArray()) + ")");
             }
         }
 

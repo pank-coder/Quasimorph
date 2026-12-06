@@ -106,6 +106,7 @@ namespace GRK12_Reserve
                     + "; factionDescriptorExists=" + factionDescriptorExists + ".");
                 Debug.Log("[GRK-12] Main menu registry check: faction=" + factionExists
                     + ", alliance=" + allianceExists + ", portrait=" + portraitExists + ".");
+                DiagnosticReporter.CheckFactionUiDiscovery();
             }
             catch (Exception exception)
             {

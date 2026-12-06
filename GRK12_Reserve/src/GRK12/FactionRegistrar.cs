@@ -178,7 +178,6 @@ namespace GRK12_Reserve
             if (indexedObject != null && indexedDescriptor == null)
                 throw new InvalidOperationException("Alliance descriptor index '" + AllianceId + "' has an unexpected type: " + indexedObject.GetType().FullName);
 
-            // Keep the record and descriptor index synchronized during retries.
             AllianceDescriptor descriptor = indexedDescriptor;
             if (descriptor == null && existingRecord != null)
                 descriptor = existingRecord.ContentDescriptor as AllianceDescriptor;
@@ -197,14 +196,19 @@ namespace GRK12_Reserve
 
             if (existingRecord == null)
             {
-                Data.Alliances.AddRecord(AllianceId, new()
-                {
-                    Id = AllianceId,
-                    ContentDescriptor = descriptor,
-                    AllowStrife = false,
-                    DefaultFactionType = FactionType.Corp,
-                    TradeFactionLists = new List<string> { FactionId }
-                });
+                // Clone the live vanilla record so fields added by the installed game
+                // version are retained. Only replace values that identify this alliance.
+                AllianceRecord sourceRecord = Data.Alliances.GetRecord("Corporation");
+                AllianceRecord clone = ShallowCloneRecord(sourceRecord) as AllianceRecord;
+                if (clone == null)
+                    throw new InvalidOperationException("Could not clone the vanilla Corporation alliance record.");
+
+                clone.Id = AllianceId;
+                clone.ContentDescriptor = descriptor;
+                clone.AllowStrife = false;
+                clone.DefaultFactionType = FactionType.Corp;
+                clone.TradeFactionLists = new List<string> { FactionId };
+                Data.Alliances.AddRecord(AllianceId, clone);
                 existingRecord = Data.Alliances.GetRecord(AllianceId);
             }
             else
@@ -212,14 +216,20 @@ namespace GRK12_Reserve
                 existingRecord.ContentDescriptor = descriptor;
                 existingRecord.AllowStrife = false;
                 existingRecord.DefaultFactionType = FactionType.Corp;
-                if (existingRecord.TradeFactionLists == null)
-                    existingRecord.TradeFactionLists = new List<string>();
+                existingRecord.TradeFactionLists = new List<string>(
+                    existingRecord.TradeFactionLists ?? new List<string>());
                 if (!existingRecord.TradeFactionLists.Contains(FactionId))
                     existingRecord.TradeFactionLists.Add(FactionId);
             }
 
-            if (Data.Descriptors["alliances"].GetDescriptor(AllianceId) == null)
+            if (existingRecord == null)
+                throw new InvalidOperationException("Alliance insertion returned without a retrievable record.");
+
+            object finalDescriptor = Data.Descriptors["alliances"].GetDescriptor(AllianceId);
+            if (finalDescriptor == null)
                 Data.Descriptors["alliances"].AddDescriptor(AllianceId, descriptor);
+            else if (finalDescriptor != descriptor)
+                existingRecord.ContentDescriptor = finalDescriptor as AllianceDescriptor ?? descriptor;
 
             EnsureAllianceCoreReady();
         }
@@ -232,83 +242,88 @@ namespace GRK12_Reserve
             if (indexedObject != null && indexedDescriptor == null)
                 throw new InvalidOperationException("Faction descriptor index '" + FactionId + "' has an unexpected type: " + indexedObject.GetType().FullName);
 
-            // Keep the record and descriptor table pointed at the same ScriptableObject.
             FactionDescriptor factionDescriptor = indexedDescriptor;
             if (factionDescriptor == null && existingFaction != null)
                 factionDescriptor = existingFaction.ContentDescriptor as FactionDescriptor;
 
             if (factionDescriptor == null)
             {
-                FactionDescriptor sourceFactionDescriptor =
+                FactionDescriptor sourceDescriptor =
                     Data.Descriptors["factions"].GetDescriptor("RealWare") as FactionDescriptor;
-                if (sourceFactionDescriptor == null)
+                if (sourceDescriptor == null)
                     throw new InvalidOperationException("Could not find the vanilla RealWare faction descriptor.");
 
-                factionDescriptor = UnityEngine.Object.Instantiate(sourceFactionDescriptor);
+                factionDescriptor = UnityEngine.Object.Instantiate(sourceDescriptor);
                 if (factionDescriptor == null)
                     throw new InvalidOperationException("Could not clone the vanilla RealWare faction descriptor.");
             }
 
             if (existingFaction == null)
             {
-                Data.Factions.AddRecord(FactionId, new()
-                {
-                    Id = FactionId,
-                    ContentDescriptor = factionDescriptor,
-                    Enabled = true,
-                    InitialPower = 900,
-                    InitialTechLevel = 1,
-                    InitialPlayerReputation = -10,
-                    FactionType = FactionType.Corp,
-                    AllianceType = AllianceId,
-                    SpawnMissionChance = 0.1f,
-                    GuardCreatureId = "soldier",
-                    AgentCreatureId = "warden",
-                    CeoMobClassId = string.Empty,
-                    MinQmorphosWhenVictims = 0,
-                    UseGeneralRewards = true,
-                    PortraitsByStrategy = false,
-                    ItemDropCategories = new List<string> { FactionId },
-                    CanBeCaptured = true,
-                    CanBeTraded = true
-                });
+                // Do not construct a partial FactionRecord with a hard-coded list of
+                // fields. Clone RealWare so any required 1.0.4 fields survive, then
+                // replace the values that are specific to GRK-12.
+                FactionRecord sourceRecord = Data.Factions.GetRecord("RealWare");
+                existingFaction = ShallowCloneRecord(sourceRecord) as FactionRecord;
+                if (existingFaction == null)
+                    throw new InvalidOperationException("Could not clone the vanilla RealWare faction record.");
+
+                existingFaction.Id = FactionId;
+                ConfigureFactionRecord(existingFaction, factionDescriptor);
+                Data.Factions.AddRecord(FactionId, existingFaction);
                 existingFaction = Data.Factions.GetRecord(FactionId);
-                Debug.Log("[GRK-12] Core faction record inserted.");
+                Debug.Log("[GRK-12] Faction record cloned from the 1.0.4 RealWare template and inserted.");
             }
             else
             {
-                // Heal incomplete records left behind by an interrupted previous stage.
-                existingFaction.ContentDescriptor = factionDescriptor;
-                existingFaction.Enabled = true;
-                existingFaction.InitialPower = 900;
-                existingFaction.InitialTechLevel = 1;
-                existingFaction.InitialPlayerReputation = -10;
-                existingFaction.FactionType = FactionType.Corp;
-                existingFaction.AllianceType = AllianceId;
-                existingFaction.SpawnMissionChance = 0.1f;
-                existingFaction.GuardCreatureId = "soldier";
-                existingFaction.AgentCreatureId = "warden";
-                existingFaction.CeoMobClassId = string.Empty;
-                existingFaction.MinQmorphosWhenVictims = 0;
-                existingFaction.UseGeneralRewards = true;
-                existingFaction.PortraitsByStrategy = false;
-                existingFaction.CanBeCaptured = true;
-                existingFaction.CanBeTraded = true;
-                if (existingFaction.ItemDropCategories == null)
-                    existingFaction.ItemDropCategories = new List<string>();
-                if (!existingFaction.ItemDropCategories.Contains(FactionId))
-                    existingFaction.ItemDropCategories.Add(FactionId);
+                ConfigureFactionRecord(existingFaction, factionDescriptor);
                 Debug.Log("[GRK-12] Existing faction record repaired and normalized.");
             }
 
             if (existingFaction == null)
-                throw new InvalidOperationException("Faction record insertion returned without a retrievable record.");
+                throw new InvalidOperationException("Faction insertion returned without a retrievable record.");
 
-            if (Data.Descriptors["factions"].GetDescriptor(FactionId) == null)
+            object finalDescriptor = Data.Descriptors["factions"].GetDescriptor(FactionId);
+            if (finalDescriptor == null)
                 Data.Descriptors["factions"].AddDescriptor(FactionId, factionDescriptor);
+            else if (finalDescriptor != existingFaction.ContentDescriptor)
+                existingFaction.ContentDescriptor = finalDescriptor as FactionDescriptor ?? factionDescriptor;
 
             EnsureFactionCoreReady();
-            Debug.Log("[GRK-12] Faction core record and descriptor index are synchronized.");
+            Debug.Log("[GRK-12] Faction record and descriptor index are synchronized.");
+        }
+
+        private static void ConfigureFactionRecord(FactionRecord record, FactionDescriptor descriptor)
+        {
+            if (record == null) throw new ArgumentNullException("record");
+            record.ContentDescriptor = descriptor;
+            record.Enabled = true;
+            record.InitialPower = 900;
+            record.InitialTechLevel = 1;
+            record.InitialPlayerReputation = -10;
+            record.FactionType = FactionType.Corp;
+            record.AllianceType = AllianceId;
+            record.SpawnMissionChance = 0.1f;
+            record.GuardCreatureId = "soldier";
+            record.AgentCreatureId = "warden";
+            record.CeoMobClassId = string.Empty;
+            record.MinQmorphosWhenVictims = 0;
+            record.UseGeneralRewards = true;
+            record.PortraitsByStrategy = false;
+            record.CanBeCaptured = true;
+            record.CanBeTraded = true;
+
+            // Faction records in the 1.0.4 base data include this corporate
+            // reinforcement field. The RealWare clone supplies the known-valid
+            // value; set it explicitly when the member is writable.
+            if (!TrySetMemberValue(record, "CEOGuardCreatureId", "rwa_elite"))
+            {
+                object inheritedValue = GetMemberValue(record, "CEOGuardCreatureId");
+                if (inheritedValue == null || string.IsNullOrEmpty(inheritedValue.ToString()))
+                    Debug.LogWarning("[GRK-12] CEOGuardCreatureId could not be assigned; retaining the donor record value.");
+            }
+
+            record.ItemDropCategories = new List<string> { FactionId };
         }
 
         private static void RegisterFactionPortrait()
@@ -459,22 +474,44 @@ namespace GRK12_Reserve
 
         private static void RegisterMarsStation()
         {
-            StationRecord station = Data.Stations.GetRecord(StationId);
             StationRecord surfaceTemplate = Data.Stations.GetRecord("SinkholeOasis");
+            if (surfaceTemplate == null)
+                throw new InvalidOperationException("Could not find vanilla Mars surface station template 'SinkholeOasis'.");
+
+            StationRecord station = Data.Stations.GetRecord(StationId);
+            object descriptorTable = null;
+            string descriptorTableName = null;
+
+            UnityEngine.Object stationDescriptor = station == null
+                ? null
+                : station.ContentDescriptor as UnityEngine.Object;
+
+            if (stationDescriptor == null)
+                stationDescriptor = FindDescriptorInRegistry(StationId, out descriptorTable, out descriptorTableName);
+
+            if (stationDescriptor == null)
+            {
+                UnityEngine.Object templateDescriptor = surfaceTemplate.ContentDescriptor as UnityEngine.Object;
+                if (templateDescriptor == null)
+                    templateDescriptor = FindDescriptorInRegistry("SinkholeOasis", out descriptorTable, out descriptorTableName);
+
+                // In this game build the StationRecord may not carry its visual
+                // descriptor. Resolve it from the descriptor registry instead of
+                // calling Instantiate(null).
+                if (templateDescriptor == null)
+                    throw new InvalidOperationException(
+                        "SinkholeOasis has no ContentDescriptor and no matching descriptor was found in Data.Descriptors.");
+
+                stationDescriptor = UnityEngine.Object.Instantiate(templateDescriptor);
+                if (stationDescriptor == null)
+                    throw new InvalidOperationException("Could not clone the SinkholeOasis station descriptor.");
+            }
 
             if (station == null)
             {
-                if (surfaceTemplate == null)
-                    throw new InvalidOperationException("Could not find vanilla Mars surface station template 'SinkholeOasis'.");
-
-                var descriptor = UnityEngine.Object.Instantiate(surfaceTemplate.ContentDescriptor);
-                if (descriptor == null)
-                    throw new InvalidOperationException("Could not clone the vanilla Mars surface station descriptor.");
-
-                Data.Stations.AddRecord(StationId, new StationRecord
+                station = new StationRecord
                 {
                     Id = StationId,
-                    ContentDescriptor = descriptor,
                     SpaceObjectId = surfaceTemplate.SpaceObjectId,
                     InitialOwnerFactionId = FactionId,
                     Power = 0,
@@ -490,21 +527,36 @@ namespace GRK12_Reserve
                     InitialPopulation = surfaceTemplate.InitialPopulation,
                     MaxPopulation = surfaceTemplate.MaxPopulation,
                     SpawnOnStart = true
-                });
+                };
+
+                if (!TrySetMemberValue(station, "ContentDescriptor", stationDescriptor))
+                    throw new InvalidOperationException("Could not assign the cloned station ContentDescriptor.");
+
+                Data.Stations.AddRecord(StationId, station);
                 station = Data.Stations.GetRecord(StationId);
             }
-            else if (station.ContentDescriptor == null)
+            else
             {
-                if (surfaceTemplate == null || surfaceTemplate.ContentDescriptor == null)
-                    throw new InvalidOperationException("Existing GRK-12 station has no descriptor and the Sinkhole Oasis template is unavailable.");
-
-                station.ContentDescriptor = UnityEngine.Object.Instantiate(surfaceTemplate.ContentDescriptor);
-                if (station.ContentDescriptor == null)
-                    throw new InvalidOperationException("Could not repair the GRK-12 station descriptor.");
+                if (!TrySetMemberValue(station, "ContentDescriptor", stationDescriptor))
+                    throw new InvalidOperationException("Could not repair the station ContentDescriptor.");
             }
 
             if (station == null)
                 throw new InvalidOperationException("Station insertion returned without a retrievable record.");
+
+            if (station.ContentDescriptor == null)
+                throw new InvalidOperationException("GRK-12 station ContentDescriptor is still null after registration.");
+
+            // Index the cloned station descriptor beside the source descriptor.
+            // Some builds resolve station visuals through this table, not the record.
+            if (descriptorTable == null || descriptorTableName == null)
+            {
+                UnityEngine.Object ignored = FindDescriptorInRegistry("SinkholeOasis", out descriptorTable, out descriptorTableName);
+            }
+            if (descriptorTable != null)
+                EnsureDescriptorIndexed(descriptorTable, StationId, station.ContentDescriptor as UnityEngine.Object);
+            else
+                Debug.LogWarning("[GRK-12] Station descriptor was assigned to the record, but its descriptor table could not be identified.");
 
             station.InitialOwnerFactionId = FactionId;
             station.Power = 0;
@@ -512,18 +564,15 @@ namespace GRK12_Reserve
             station.TechLevelGain = 2;
             station.UncapturableByDefault = false;
             station.SpawnOnStart = true;
-            if (surfaceTemplate != null)
-            {
-                station.SpaceObjectId = surfaceTemplate.SpaceObjectId;
-                station.CaptureChance = surfaceTemplate.CaptureChance;
-                station.MissionTemplateId = surfaceTemplate.MissionTemplateId;
-                station.MissionNameTemplateId = surfaceTemplate.MissionNameTemplateId;
-                station.BramfaturaId = surfaceTemplate.BramfaturaId;
-                station.StationType = surfaceTemplate.StationType;
-                station.SpaceObjectItemDropPercent = surfaceTemplate.SpaceObjectItemDropPercent;
-                station.InitialPopulation = surfaceTemplate.InitialPopulation;
-                station.MaxPopulation = surfaceTemplate.MaxPopulation;
-            }
+            station.SpaceObjectId = surfaceTemplate.SpaceObjectId;
+            station.CaptureChance = surfaceTemplate.CaptureChance;
+            station.MissionTemplateId = surfaceTemplate.MissionTemplateId;
+            station.MissionNameTemplateId = surfaceTemplate.MissionNameTemplateId;
+            station.BramfaturaId = surfaceTemplate.BramfaturaId;
+            station.StationType = surfaceTemplate.StationType;
+            station.SpaceObjectItemDropPercent = surfaceTemplate.SpaceObjectItemDropPercent;
+            station.InitialPopulation = surfaceTemplate.InitialPopulation;
+            station.MaxPopulation = surfaceTemplate.MaxPopulation;
 
             ApplyStationLogoSafely(station.ContentDescriptor, "surface station");
 
@@ -555,7 +604,7 @@ namespace GRK12_Reserve
             if (barter.CorpAdditionalConsumeItems == null) barter.CorpAdditionalConsumeItems = CloneReceiptList(surfaceBarterTemplate == null ? null : surfaceBarterTemplate.CorpAdditionalConsumeItems);
             if (barter.CivResProduceItems == null) barter.CivResProduceItems = CloneReceiptList(surfaceBarterTemplate == null ? null : surfaceBarterTemplate.CivResProduceItems);
             if (barter.CivResAdditionalConsumeItems == null) barter.CivResAdditionalConsumeItems = CloneReceiptList(surfaceBarterTemplate == null ? null : surfaceBarterTemplate.CivResAdditionalConsumeItems);
-            if (barter.QuasiProduceItems == null) barter.QuasiProduceItems = CloneReceiptList(surfaceBarterTemplate == null ? null : surfaceBarterTemplate.QuasiProduceItems);
+            if (barter.QuasiProduceItems == null) barter.QuasiProduceItems = CloneReceiptList(surfaceBarterTemplate == null ? null : surfaceBarterTemplate.CivResProduceItems);
             if (barter.QuasiAdditionalConsumeItems == null) barter.QuasiAdditionalConsumeItems = CloneReceiptList(surfaceBarterTemplate == null ? null : surfaceBarterTemplate.QuasiAdditionalConsumeItems);
             if (barter.PiratesProduceItems == null) barter.PiratesProduceItems = CloneReceiptList(surfaceBarterTemplate == null ? null : surfaceBarterTemplate.PiratesProduceItems);
             if (barter.PiratesAdditionalConsumeItems == null) barter.PiratesAdditionalConsumeItems = CloneReceiptList(surfaceBarterTemplate == null ? null : surfaceBarterTemplate.PiratesAdditionalConsumeItems);
@@ -566,7 +615,7 @@ namespace GRK12_Reserve
             AddReceiptOnce(barter.CorpProduceItems, "lab_engineer");
 
             Debug.Log("[GRK-12] Mars surface station and barter record validated. "
-                + "Corporate science receipts: lab_basic, device_science, use_science, lab_engineer.");
+                + "Descriptor table: " + (descriptorTableName ?? "<record-only>") + ".");
         }
 
         private static List<string> CloneReceiptList(List<string> source)
@@ -897,6 +946,171 @@ namespace GRK12_Reserve
                 table[tier] = new List<ContentDropRecord>();
             }
             return table;
+        }
+
+        private static object ShallowCloneRecord(object source)
+        {
+            if (source == null) return null;
+            MethodInfo clone = typeof(object).GetMethod("MemberwiseClone",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            return clone == null ? null : clone.Invoke(source, null);
+        }
+
+        private static object GetMemberValue(object target, string memberName)
+        {
+            if (target == null) return null;
+            for (Type current = target.GetType(); current != null; current = current.BaseType)
+            {
+                PropertyInfo property = current.GetProperty(memberName,
+                    PrivateInstance | BindingFlags.IgnoreCase | BindingFlags.DeclaredOnly);
+                if (property != null && property.GetIndexParameters().Length == 0)
+                {
+                    try { return property.GetValue(target, null); } catch { }
+                }
+
+                FieldInfo field = current.GetField(memberName,
+                    PrivateInstance | BindingFlags.IgnoreCase | BindingFlags.DeclaredOnly);
+                if (field != null)
+                {
+                    try { return field.GetValue(target); } catch { }
+                }
+            }
+            return null;
+        }
+
+        private static bool TrySetMemberValue(object target, string memberName, object value)
+        {
+            if (target == null) return false;
+            for (Type current = target.GetType(); current != null; current = current.BaseType)
+            {
+                PropertyInfo property = current.GetProperty(memberName,
+                    PrivateInstance | BindingFlags.IgnoreCase | BindingFlags.DeclaredOnly);
+                if (property != null && property.CanWrite && property.GetIndexParameters().Length == 0)
+                {
+                    try
+                    {
+                        Type destinationType = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
+                        if (value == null || destinationType.IsInstanceOfType(value))
+                        {
+                            property.SetValue(target, value, null);
+                            return true;
+                        }
+                    }
+                    catch { }
+                }
+
+                FieldInfo field = current.GetField(memberName,
+                    PrivateInstance | BindingFlags.IgnoreCase | BindingFlags.DeclaredOnly);
+                if (field != null && !field.IsInitOnly)
+                {
+                    try
+                    {
+                        Type destinationType = Nullable.GetUnderlyingType(field.FieldType) ?? field.FieldType;
+                        if (value == null || destinationType.IsInstanceOfType(value))
+                        {
+                            field.SetValue(target, value);
+                            return true;
+                        }
+                    }
+                    catch { }
+                }
+            }
+            return false;
+        }
+
+        private static UnityEngine.Object FindDescriptorInRegistry(
+            string descriptorId, out object descriptorTable, out string descriptorTableName)
+        {
+            descriptorTable = null;
+            descriptorTableName = null;
+            if (Data.Descriptors == null) return null;
+
+            IDictionary tables = Data.Descriptors as IDictionary;
+            if (tables != null)
+            {
+                foreach (DictionaryEntry entry in tables)
+                {
+                    UnityEngine.Object descriptor = GetDescriptorFromTable(entry.Value, descriptorId);
+                    if (descriptor != null)
+                    {
+                        descriptorTable = entry.Value;
+                        descriptorTableName = entry.Key == null ? "<unknown>" : entry.Key.ToString();
+                        return descriptor;
+                    }
+                }
+            }
+
+            // Fallback for builds where the descriptor registry is not exposed as
+            // a non-generic IDictionary.
+            string[] likelyTables = { "stations", "station", "surfacestations", "surfaceStations" };
+            foreach (string tableName in likelyTables)
+            {
+                try
+                {
+                    object table = Data.Descriptors[tableName];
+                    UnityEngine.Object descriptor = GetDescriptorFromTable(table, descriptorId);
+                    if (descriptor != null)
+                    {
+                        descriptorTable = table;
+                        descriptorTableName = tableName;
+                        return descriptor;
+                    }
+                }
+                catch { }
+            }
+            return null;
+        }
+
+        private static UnityEngine.Object GetDescriptorFromTable(object table, string descriptorId)
+        {
+            if (table == null) return null;
+            MethodInfo[] methods = table.GetType().GetMethods(PrivateInstance);
+            foreach (MethodInfo method in methods)
+            {
+                if (!string.Equals(method.Name, "GetDescriptor", StringComparison.OrdinalIgnoreCase)) continue;
+                ParameterInfo[] parameters = method.GetParameters();
+                if (parameters.Length != 1 || parameters[0].ParameterType != typeof(string)) continue;
+                try
+                {
+                    return method.Invoke(table, new object[] { descriptorId }) as UnityEngine.Object;
+                }
+                catch { }
+            }
+            return null;
+        }
+
+        private static void EnsureDescriptorIndexed(object table, string descriptorId, UnityEngine.Object descriptor)
+        {
+            if (table == null || descriptor == null) return;
+            UnityEngine.Object current = GetDescriptorFromTable(table, descriptorId);
+            if (current != null)
+            {
+                if (current != descriptor)
+                    Debug.LogWarning("[GRK-12] Station descriptor index already contains another object for '" + descriptorId + "'.");
+                return;
+            }
+
+            MethodInfo[] methods = table.GetType().GetMethods(PrivateInstance);
+            foreach (MethodInfo method in methods)
+            {
+                if (!string.Equals(method.Name, "AddDescriptor", StringComparison.OrdinalIgnoreCase)) continue;
+                ParameterInfo[] parameters = method.GetParameters();
+                if (parameters.Length != 2 || parameters[0].ParameterType != typeof(string)) continue;
+                if (!parameters[1].ParameterType.IsInstanceOfType(descriptor)) continue;
+
+                try
+                {
+                    method.Invoke(table, new object[] { descriptorId, descriptor });
+                    Debug.Log("[GRK-12] Indexed station descriptor '" + descriptorId + "'.");
+                    return;
+                }
+                catch (Exception exception)
+                {
+                    throw new InvalidOperationException("Could not index station descriptor '" + descriptorId + "'.", exception);
+                }
+            }
+
+            Debug.LogWarning("[GRK-12] Descriptor table has no compatible AddDescriptor method for '" + descriptorId + "'.");
         }
 
         private static void RegisterUnitDrops()
