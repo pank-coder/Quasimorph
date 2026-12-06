@@ -34,6 +34,11 @@ namespace GRK12_Reserve
             // can be discarded or omitted when the game builds its runtime faction state.
             // Item-dependent content remains deferred until AfterBootstrap.
             RegisterAlliance();
+
+            // A fixed portrait is part of the faction's initialization contract:
+            // PortraitsByStrategy is false, so the runtime expects faction_<id>
+            // to exist when it builds the faction state.
+            RunRegistrationStage("early faction portrait", RegisterFactionPortrait);
             RegisterFaction();
 
             bool factionExists = Data.Factions.GetRecord(FactionId) != null;
@@ -42,12 +47,26 @@ namespace GRK12_Reserve
                 Data.Descriptors["factions"].GetDescriptor(FactionId) != null;
             bool allianceDescriptorExists =
                 Data.Descriptors["alliances"].GetDescriptor(AllianceId) != null;
+            bool portraitExists = false;
+            bool portraitDescriptorExists = false;
+            try
+            {
+                portraitExists = Data.Portraits.GetRecord("faction_" + FactionId) != null;
+                portraitDescriptorExists =
+                    Data.Descriptors["portraits"].GetDescriptor("faction_" + FactionId) != null;
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning("[GRK-12] Could not verify the early faction portrait registry: " + exception);
+            }
 
             DiagnosticReporter.Mark("EarlyFactionCoreRegistration",
                 "phase=AfterConfigsLoaded; factionExists=" + factionExists
                 + "; factionDescriptorExists=" + factionDescriptorExists
                 + "; allianceExists=" + allianceExists
-                + "; allianceDescriptorExists=" + allianceDescriptorExists + ".");
+                + "; allianceDescriptorExists=" + allianceDescriptorExists
+                + "; portraitExists=" + portraitExists
+                + "; portraitDescriptorExists=" + portraitDescriptorExists + ".");
 
             if (!factionExists || !allianceExists
                 || !factionDescriptorExists || !allianceDescriptorExists)
@@ -55,6 +74,11 @@ namespace GRK12_Reserve
                 throw new InvalidOperationException(
                     "GRK-12 faction core or alliance descriptor is incomplete during AfterConfigsLoaded. "
                     + "The full registration will be retried after bootstrap.");
+            }
+
+            if (!portraitExists || !portraitDescriptorExists)
+            {
+                Debug.LogWarning("[GRK-12] The faction core exists, but its fixed portrait is not indexed before bootstrap.");
             }
         }
 
@@ -79,6 +103,9 @@ namespace GRK12_Reserve
                 return;
             }
 
+            // Retry the fixed portrait before touching the faction record. This also
+            // repairs an early portrait registration that ran before its registry was ready.
+            RunRegistrationStage("faction portrait", RegisterFactionPortrait);
             RunRegistrationStage("faction", RegisterFaction);
 
             bool factionExists = Data.Factions.GetRecord(FactionId) != null
@@ -91,7 +118,6 @@ namespace GRK12_Reserve
                 return;
             }
 
-            RunRegistrationStage("faction portrait", RegisterFactionPortrait);
             RunRegistrationStage("faction/station emblem", ApplyFactionLogos);
             RunRegistrationStage("faction questline", RegisterFactionQuestline);
 
