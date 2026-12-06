@@ -63,7 +63,11 @@ namespace GRK12_Reserve
                 + " allianceLink=" + AllianceId
                 + "; portraitRecordExists=" + portraitRecordExists
                 + "; portraitDescriptorExists=" + portraitDescriptorExists + ".");
-            Debug.Log("[GRK-12] Faction core and alliance registered before runtime bootstrap.");
+            // Questline data is part of the faction's runtime identity on some game builds.
+            // Install it alongside the faction record, before the runtime faction model is created.
+            RunRegistrationStage("early faction questline", RegisterFactionQuestline);
+
+            Debug.Log("[GRK-12] Faction core, alliance and questline registered before runtime bootstrap.");
         }
 
         internal static void RegisterFactionAndMarsStation(string modContentPath)
@@ -228,7 +232,7 @@ namespace GRK12_Reserve
             object finalDescriptor = Data.Descriptors["alliances"].GetDescriptor(AllianceId);
             if (finalDescriptor == null)
                 Data.Descriptors["alliances"].AddDescriptor(AllianceId, descriptor);
-            else if (finalDescriptor != descriptor)
+            else if (!object.ReferenceEquals(finalDescriptor, descriptor))
                 existingRecord.ContentDescriptor = finalDescriptor as AllianceDescriptor ?? descriptor;
 
             EnsureAllianceCoreReady();
@@ -286,7 +290,7 @@ namespace GRK12_Reserve
             object finalDescriptor = Data.Descriptors["factions"].GetDescriptor(FactionId);
             if (finalDescriptor == null)
                 Data.Descriptors["factions"].AddDescriptor(FactionId, factionDescriptor);
-            else if (finalDescriptor != existingFaction.ContentDescriptor)
+            else if (!object.ReferenceEquals(finalDescriptor, existingFaction.ContentDescriptor))
                 existingFaction.ContentDescriptor = finalDescriptor as FactionDescriptor ?? factionDescriptor;
 
             EnsureFactionCoreReady();
@@ -484,6 +488,7 @@ namespace GRK12_Reserve
 
             // Prefer the descriptor index when it already has the GRK-12 key;
             // keep the record pointed at the same object the game resolves by ID.
+            string descriptorSourceId = "SinkholeOasis";
             UnityEngine.Object stationDescriptor =
                 FindDescriptorInRegistry(StationId, out descriptorTable, out descriptorTableName);
 
@@ -496,16 +501,30 @@ namespace GRK12_Reserve
                 if (templateDescriptor == null)
                     templateDescriptor = FindDescriptorInRegistry("SinkholeOasis", out descriptorTable, out descriptorTableName);
 
-                // In this game build the StationRecord may not carry its visual
-                // descriptor. Resolve it from the descriptor registry instead of
-                // calling Instantiate(null).
+                // Some 1.0.4 station records do not carry a ContentDescriptor and
+                // SinkholeOasis may not have a registered station descriptor at all.
+                // Paragon is a known-good visual donor in the current game data;
+                // only its visual is borrowed, while the GRK-12 station stays on Mars.
+                if (templateDescriptor == null)
+                {
+                    descriptorSourceId = "Paragon";
+                    StationRecord visualDonor = Data.Stations.GetRecord(descriptorSourceId);
+                    if (visualDonor != null)
+                        templateDescriptor = visualDonor.ContentDescriptor as UnityEngine.Object;
+                    if (templateDescriptor == null)
+                        templateDescriptor = FindDescriptorInRegistry(descriptorSourceId, out descriptorTable, out descriptorTableName);
+
+                    if (templateDescriptor != null)
+                        Debug.Log("[GRK-12] SinkholeOasis has no station descriptor; using the Paragon visual as a fallback donor.");
+                }
+
                 if (templateDescriptor == null)
                     throw new InvalidOperationException(
-                        "SinkholeOasis has no ContentDescriptor and no matching descriptor was found in Data.Descriptors.");
+                        "Neither SinkholeOasis nor Paragon exposes a usable station ContentDescriptor/descriptor entry.");
 
                 stationDescriptor = UnityEngine.Object.Instantiate(templateDescriptor);
                 if (stationDescriptor == null)
-                    throw new InvalidOperationException("Could not clone the SinkholeOasis station descriptor.");
+                    throw new InvalidOperationException("Could not clone the station descriptor from '" + descriptorSourceId + "'.");
             }
 
             if (station == null)
@@ -552,7 +571,7 @@ namespace GRK12_Reserve
             // Some builds resolve station visuals through this table, not the record.
             if (descriptorTable == null || descriptorTableName == null)
             {
-                UnityEngine.Object ignored = FindDescriptorInRegistry("SinkholeOasis", out descriptorTable, out descriptorTableName);
+                UnityEngine.Object ignored = FindDescriptorInRegistry(descriptorSourceId, out descriptorTable, out descriptorTableName);
             }
             if (descriptorTable != null)
                 EnsureDescriptorIndexed(descriptorTable, StationId, station.ContentDescriptor as UnityEngine.Object);

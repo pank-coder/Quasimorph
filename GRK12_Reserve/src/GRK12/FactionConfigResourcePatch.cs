@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
 using MGSC;
@@ -17,6 +18,9 @@ namespace GRK12_Reserve
     {
         private static bool _loggedRewrite;
         private static bool _loggedAlreadyPresent;
+        private static readonly object LogSync = new object();
+        private static readonly HashSet<string> LoggedLoadPaths =
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         public static MethodBase TargetMethod()
         {
@@ -31,12 +35,28 @@ namespace GRK12_Reserve
             if (method == null)
                 throw new MissingMethodException(typeof(CustomResources).FullName, "Load(string)");
 
+            Debug.Log("[GRK-12] Faction config Harmony target resolved: "
+                + method.DeclaringType.FullName + "." + method.Name + "(string).");
             return method;
         }
 
         [HarmonyPostfix]
         private static void Postfix(string path, ref UnityEngine.Object __result)
         {
+            if (!string.IsNullOrEmpty(path))
+            {
+                bool logPath = false;
+                lock (LogSync)
+                {
+                    if (LoggedLoadPaths.Count < 120)
+                        logPath = LoggedLoadPaths.Add(path);
+                }
+
+                if (logPath)
+                    Debug.Log("[GRK-12] CustomResources.Load observed path='" + path
+                        + "'; resultType=" + (__result == null ? "<null>" : __result.GetType().FullName) + ".");
+            }
+
             if (!IsFactionConfigPath(path) || __result == null)
                 return;
 

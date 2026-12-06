@@ -221,9 +221,150 @@ namespace GRK12_Reserve
             }
 
             Assembly gameAssembly = typeof(FactionRecord).Assembly;
-            DumpRelevantTypeSurface(gameAssembly.GetType("MGSC.FactionsScreen", false));
+            Type screenType = gameAssembly.GetType("MGSC.FactionsScreen", false);
+            DumpRelevantTypeSurface(screenType);
             DumpRelevantTypeSurface(gameAssembly.GetType("MGSC.Faction", false));
+            DumpRelevantTypeSurface(gameAssembly.GetType("MGSC.Factions", false));
             DumpRelevantTypeSurface(typeof(Data));
+            DumpFactionScreenInstances(screenType);
+        }
+
+        private static void DumpFactionScreenInstances(Type screenType)
+        {
+            if (screenType == null) return;
+
+            UnityEngine.Object[] screens;
+            try
+            {
+                screens = Resources.FindObjectsOfTypeAll(screenType);
+            }
+            catch (Exception exception)
+            {
+                Write("[FAIL] Could not enumerate FactionsScreen instances: " + exception);
+                return;
+            }
+
+            Write("[INFO] FactionsScreen instances found: " + screens.Length);
+            int index = 0;
+            foreach (UnityEngine.Object screen in screens)
+            {
+                if (screen == null) continue;
+
+                Component component = screen as Component;
+                GameObject gameObject = component == null ? null : component.gameObject;
+                string sceneName = gameObject == null
+                    ? "<not a scene component>"
+                    : (gameObject.scene.IsValid() ? gameObject.scene.name : "<asset/prefab>");
+                string active = gameObject == null
+                    ? "<unknown>"
+                    : gameObject.activeInHierarchy.ToString();
+                Write("[SCREEN " + index++ + "] name=" + screen.name
+                    + "; scene=" + sceneName + "; activeInHierarchy=" + active + ".");
+
+                object factions = GetMember(screen, "_factions");
+                DumpRuntimeObject(factions, "FactionsScreen._factions");
+
+                object panels = GetMember(screen, "_factionsPanels");
+                DumpRuntimeValue(panels, "FactionsScreen._factionsPanels");
+
+                object selected = GetMember(screen, "_selectedFaction");
+                DumpRuntimeObject(selected, "FactionsScreen._selectedFaction");
+            }
+        }
+
+        private static void DumpRuntimeObject(object target, string label)
+        {
+            if (target == null)
+            {
+                Write("[INFO] " + label + " is null or inaccessible.");
+                return;
+            }
+
+            Write("[RUNTIME] " + label + " type=" + target.GetType().FullName);
+            DumpRelevantTypeSurface(target.GetType());
+            if (target is IEnumerable && !(target is string))
+                DumpRuntimeValue(target, label + " (self enumeration)");
+
+            for (Type current = target.GetType(); current != null; current = current.BaseType)
+            {
+                FieldInfo[] fields = current.GetFields(BindingFlags.Instance | BindingFlags.Public
+                    | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
+                foreach (FieldInfo field in fields)
+                {
+                    string name = field.Name.ToLowerInvariant();
+                    if (!(name.Contains("faction") || name.Contains("record")
+                        || name.Contains("list") || name.Contains("dict")
+                        || typeof(IEnumerable).IsAssignableFrom(field.FieldType))) continue;
+
+                    object value = null;
+                    try { value = field.GetValue(target); } catch { }
+                    DumpRuntimeValue(value, label + "." + field.Name);
+                }
+            }
+        }
+
+        private static void DumpRuntimeValue(object value, string label)
+        {
+            if (value == null)
+            {
+                Write("[RUNTIME] " + label + " = <null>");
+                return;
+            }
+
+            if (value is string || !(value is IEnumerable))
+            {
+                Write("[RUNTIME] " + label + " = " + value.GetType().FullName + " (" + value + ")");
+                return;
+            }
+
+            IDictionary dictionary = value as IDictionary;
+            if (dictionary != null)
+            {
+                Write("[RUNTIME] " + label + " dictionary count=" + dictionary.Count);
+                int shown = 0;
+                foreach (DictionaryEntry entry in dictionary)
+                {
+                    if (shown++ >= 40) break;
+                    Write("  [ENTRY] key=" + entry.Key + "; " + DescribeRuntimeEntry(entry.Value));
+                }
+                return;
+            }
+
+            IEnumerable entries = value as IEnumerable;
+            int count = 0;
+            int logged = 0;
+            foreach (object entry in entries)
+            {
+                count++;
+                if (logged++ < 40)
+                    Write("  [ENTRY] " + label + "[" + (count - 1) + "] " + DescribeRuntimeEntry(entry));
+            }
+            Write("[RUNTIME] " + label + " enumerable count=" + count
+                + (count > 40 ? " (first 40 shown)" : string.Empty));
+        }
+
+        private static string DescribeRuntimeEntry(object entry)
+        {
+            if (entry == null) return "<null>";
+            object id = GetMember(entry, "Id");
+            object record = GetMember(entry, "Record");
+            if (id == null && record != null)
+                id = GetMember(record, "Id");
+
+            object key = GetMember(entry, "Key");
+            object value = GetMember(entry, "Value");
+            if (id == null && value != null)
+            {
+                object valueId = GetMember(value, "Id");
+                object valueRecord = GetMember(value, "Record");
+                if (valueId == null && valueRecord != null)
+                    valueId = GetMember(valueRecord, "Id");
+                if (valueId != null) id = valueId;
+            }
+
+            return entry.GetType().FullName
+                + "; key=" + (key == null ? "<none>" : key.ToString())
+                + "; id=" + (id == null ? "<none>" : id.ToString());
         }
 
         private static void CheckRegistryEnumeration(string label, object registry, string expectedId)
