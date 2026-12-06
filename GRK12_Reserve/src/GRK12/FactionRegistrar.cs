@@ -482,12 +482,13 @@ namespace GRK12_Reserve
             object descriptorTable = null;
             string descriptorTableName = null;
 
-            UnityEngine.Object stationDescriptor = station == null
-                ? null
-                : station.ContentDescriptor as UnityEngine.Object;
+            // Prefer the descriptor index when it already has the GRK-12 key;
+            // keep the record pointed at the same object the game resolves by ID.
+            UnityEngine.Object stationDescriptor =
+                FindDescriptorInRegistry(StationId, out descriptorTable, out descriptorTableName);
 
-            if (stationDescriptor == null)
-                stationDescriptor = FindDescriptorInRegistry(StationId, out descriptorTable, out descriptorTableName);
+            if (stationDescriptor == null && station != null)
+                stationDescriptor = station.ContentDescriptor as UnityEngine.Object;
 
             if (stationDescriptor == null)
             {
@@ -604,7 +605,7 @@ namespace GRK12_Reserve
             if (barter.CorpAdditionalConsumeItems == null) barter.CorpAdditionalConsumeItems = CloneReceiptList(surfaceBarterTemplate == null ? null : surfaceBarterTemplate.CorpAdditionalConsumeItems);
             if (barter.CivResProduceItems == null) barter.CivResProduceItems = CloneReceiptList(surfaceBarterTemplate == null ? null : surfaceBarterTemplate.CivResProduceItems);
             if (barter.CivResAdditionalConsumeItems == null) barter.CivResAdditionalConsumeItems = CloneReceiptList(surfaceBarterTemplate == null ? null : surfaceBarterTemplate.CivResAdditionalConsumeItems);
-            if (barter.QuasiProduceItems == null) barter.QuasiProduceItems = CloneReceiptList(surfaceBarterTemplate == null ? null : surfaceBarterTemplate.CivResProduceItems);
+            if (barter.QuasiProduceItems == null) barter.QuasiProduceItems = CloneReceiptList(surfaceBarterTemplate == null ? null : surfaceBarterTemplate.QuasiProduceItems);
             if (barter.QuasiAdditionalConsumeItems == null) barter.QuasiAdditionalConsumeItems = CloneReceiptList(surfaceBarterTemplate == null ? null : surfaceBarterTemplate.QuasiAdditionalConsumeItems);
             if (barter.PiratesProduceItems == null) barter.PiratesProduceItems = CloneReceiptList(surfaceBarterTemplate == null ? null : surfaceBarterTemplate.PiratesProduceItems);
             if (barter.PiratesAdditionalConsumeItems == null) barter.PiratesAdditionalConsumeItems = CloneReceiptList(surfaceBarterTemplate == null ? null : surfaceBarterTemplate.PiratesAdditionalConsumeItems);

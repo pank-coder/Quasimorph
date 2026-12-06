@@ -7,7 +7,8 @@
 - Explicitly retain the corporate CEO guard member field from the RealWare template.
 - Verify that faction and alliance records are present both by ID lookup and in their enumerable Records collections.
 - Resolve the Mars station visual from the descriptor registry when the source StationRecord has a null ContentDescriptor.
-- Index the cloned station descriptor under the GRK-12 station ID when the matching descriptor table is available.
+- Prefer the indexed GRK-12 station descriptor when present and keep the station record and descriptor index synchronized.
+- Check for the station descriptor across available descriptor tables rather than assuming a fixed table name.
 - Extend diagnostics to inspect the faction UI type surface and relevant runtime registry members at the main menu.
 - Leave weapon definitions, weapon sprites, and company tech-chip registration unchanged.
 

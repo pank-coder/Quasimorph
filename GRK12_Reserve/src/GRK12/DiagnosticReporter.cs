@@ -101,7 +101,7 @@ namespace GRK12_Reserve
                 CheckObject("Portrait ContentDescriptor payload", GetMember(portraitRecord, "ContentDescriptor"));
             CheckDescriptor("portraits", "faction_" + FactionRegistrar.FactionId);
             CheckRecord("Station", FactionRegistrar.StationId, () => Data.Stations.GetRecord(FactionRegistrar.StationId));
-            CheckDescriptor("stations", FactionRegistrar.StationId);
+            CheckAnyDescriptor("Station", FactionRegistrar.StationId);
             CheckRecord("Tech chip root item", TechnologyRegistrar.CompanyChipId, () => Data.Items.GetRecord(TechnologyRegistrar.CompanyChipId));
 
             object chipRoot = SafeGet(() => Data.Items.GetRecord(TechnologyRegistrar.CompanyChipId));
@@ -292,6 +292,46 @@ namespace GRK12_Reserve
                     parameters.Add(parameter.ParameterType.Name + " " + parameter.Name);
                 Write("  [METHOD] " + method.ReturnType.Name + " " + method.Name
                     + "(" + string.Join(", ", parameters.ToArray()) + ")");
+            }
+        }
+
+        private static void CheckAnyDescriptor(string label, string id)
+        {
+            try
+            {
+                IDictionary tables = Data.Descriptors as IDictionary;
+                if (tables == null)
+                {
+                    Write("[INFO] Cannot enumerate descriptor tables while checking " + label + " '" + id + "'.");
+                    return;
+                }
+
+                foreach (DictionaryEntry entry in tables)
+                {
+                    object table = entry.Value;
+                    if (table == null) continue;
+                    MethodInfo[] methods = table.GetType().GetMethods(Flags);
+                    foreach (MethodInfo method in methods)
+                    {
+                        if (!string.Equals(method.Name, "GetDescriptor", StringComparison.OrdinalIgnoreCase)) continue;
+                        ParameterInfo[] parameters = method.GetParameters();
+                        if (parameters.Length != 1 || parameters[0].ParameterType != typeof(string)) continue;
+
+                        object descriptor = method.Invoke(table, new object[] { id });
+                        if (descriptor != null)
+                        {
+                            Write("[PASS] " + label + " descriptor " + entry.Key + "/" + id + " exists.");
+                            Write("  RuntimeType: " + descriptor.GetType().FullName);
+                            return;
+                        }
+                    }
+                }
+
+                Write("[FAIL] No descriptor table contains " + label + " descriptor '" + id + "'.");
+            }
+            catch (Exception exception)
+            {
+                Write("[FAIL] Could not search descriptor tables for " + label + " '" + id + "': " + exception);
             }
         }
 
