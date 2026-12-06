@@ -20,7 +20,6 @@ namespace GRK12_Reserve
         internal const string AllianceId = "grk12_reserve_alliance";
         internal const string StationId = "grk12_mars_pole";
 
-        private static bool _registered;
         private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         private const string StationLogoFileName = "grk12_station_emblem.png";
 
@@ -30,108 +29,68 @@ namespace GRK12_Reserve
 
         internal static void RegisterFactionCoreEarly()
         {
-            // Register the alliance first: a faction pointing to an absent alliance
-            // can be discarded or omitted when the game builds its runtime faction state.
-            // Item-dependent content remains deferred until AfterBootstrap.
+            // AfterConfigsLoaded runs before the game's faction runtime is built.
+            // The alliance and fixed portrait must be fully indexed before the faction
+            // record is inserted; inserting a faction with a missing portrait leaves
+            // a broken runtime entry that cannot be repaired reliably after bootstrap.
             RegisterAlliance();
+            EnsureAllianceCoreReady();
 
-            // A fixed portrait is part of the faction's initialization contract:
-            // PortraitsByStrategy is false, so the runtime expects faction_<id>
-            // to exist when it builds the faction state.
-            RunRegistrationStage("early faction portrait", RegisterFactionPortrait);
+            RegisterFactionPortrait();
+            EnsureFactionPortraitReady();
+
             RegisterFaction();
+            EnsureFactionCoreReady();
 
-            bool factionExists = Data.Factions.GetRecord(FactionId) != null;
-            bool allianceExists = Data.Alliances.GetRecord(AllianceId) != null;
-            bool factionDescriptorExists =
-                Data.Descriptors["factions"].GetDescriptor(FactionId) != null;
-            bool allianceDescriptorExists =
-                Data.Descriptors["alliances"].GetDescriptor(AllianceId) != null;
-            bool portraitExists = false;
-            bool portraitDescriptorExists = false;
-            try
-            {
-                portraitExists = Data.Portraits.GetRecord("faction_" + FactionId) != null;
-                portraitDescriptorExists =
-                    Data.Descriptors["portraits"].GetDescriptor("faction_" + FactionId) != null;
-            }
-            catch (Exception exception)
-            {
-                Debug.LogWarning("[GRK-12] Could not verify the early faction portrait registry: " + exception);
-            }
-
-            DiagnosticReporter.Mark("EarlyFactionCoreRegistration",
-                "phase=AfterConfigsLoaded; factionExists=" + factionExists
-                + "; factionDescriptorExists=" + factionDescriptorExists
-                + "; allianceExists=" + allianceExists
-                + "; allianceDescriptorExists=" + allianceDescriptorExists
-                + "; portraitExists=" + portraitExists
-                + "; portraitDescriptorExists=" + portraitDescriptorExists + ".");
-
-            if (!factionExists || !allianceExists
-                || !factionDescriptorExists || !allianceDescriptorExists)
-            {
-                throw new InvalidOperationException(
-                    "GRK-12 faction core or alliance descriptor is incomplete during AfterConfigsLoaded. "
-                    + "The full registration will be retried after bootstrap.");
-            }
-
-            if (!portraitExists || !portraitDescriptorExists)
-            {
-                Debug.LogWarning("[GRK-12] The faction core exists, but its fixed portrait is not indexed before bootstrap.");
-            }
+            SafeDiagnosticMark("EarlyFactionCoreRegistration",
+                "phase=AfterConfigsLoaded; factionExists=True; factionDescriptorExists=True;"
+                + " allianceExists=True; allianceDescriptorExists=True;"
+                + " portraitExists=True; portraitDescriptorExists=True; enabled=True;"
+                + " allianceLink=" + AllianceId + ".");
+            Debug.Log("[GRK-12] Faction core, alliance and fixed portrait are registered before runtime bootstrap.");
         }
 
         internal static void RegisterFactionAndMarsStation(string modContentPath)
         {
-            if (_registered)
-            {
-                Debug.Log("[GRK-12] Faction/station registration already ran in this session.");
-                return;
-            }
-
+            // No one-shot completion flag: every stage is idempotent and a later
+            // invocation must be able to repair a station, reward table or descriptor
+            // left incomplete by an earlier exception.
             RunRegistrationStage("station logo load", delegate { LoadStationLogo(modContentPath); });
-            RunRegistrationStage("alliance", RegisterAlliance);
-
-            bool allianceReady = Data.Alliances.GetRecord(AllianceId) != null
-                && Data.Descriptors["alliances"].GetDescriptor(AllianceId) != null;
-            if (!allianceReady)
+            RunRegistrationStage("alliance repair", RegisterAlliance);
+            if (!IsAllianceCoreReady())
             {
-                Debug.LogError("[GRK-12] Alliance record/descriptor is still missing. "
-                    + "Faction, station, reward and unit-drop stages will be skipped.");
-                DiagnosticReporter.Mark("FactionRegistration", "FAILED: alliance record or descriptor missing.");
+                Debug.LogError("[GRK-12] Alliance core is incomplete after bootstrap; faction and dependent stages are skipped.");
+                SafeDiagnosticMark("FactionRegistration", "FAILED: alliance record/descriptor/content descriptor incomplete.");
                 return;
             }
 
-            // Retry the fixed portrait before touching the faction record. This also
-            // repairs an early portrait registration that ran before its registry was ready.
-            RunRegistrationStage("faction portrait", RegisterFactionPortrait);
-            RunRegistrationStage("faction", RegisterFaction);
-
-            bool factionExists = Data.Factions.GetRecord(FactionId) != null
-                && Data.Descriptors["factions"].GetDescriptor(FactionId) != null;
-            if (!factionExists)
+            RunRegistrationStage("faction portrait repair", RegisterFactionPortrait);
+            if (!IsFactionPortraitReady())
             {
-                Debug.LogError("[GRK-12] Faction record or descriptor is still missing after its registration stage. "
-                    + "Station, reward and unit-drop stages will be skipped.");
-                DiagnosticReporter.Mark("FactionRegistration", "FAILED: faction record or descriptor missing.");
+                Debug.LogError("[GRK-12] Fixed faction portrait is incomplete after bootstrap; faction repair is skipped.");
+                SafeDiagnosticMark("FactionRegistration", "FAILED: portrait record/descriptor/content descriptor incomplete.");
+                return;
+            }
+
+            RunRegistrationStage("faction core repair", RegisterFaction);
+            if (!IsFactionCoreReady())
+            {
+                Debug.LogError("[GRK-12] Faction core is incomplete after its repair stage. Station, rewards and drops are skipped.");
+                SafeDiagnosticMark("FactionRegistration", "FAILED: faction record/descriptor/content descriptor or alliance link incomplete.");
                 return;
             }
 
             RunRegistrationStage("faction/station emblem", ApplyFactionLogos);
             RunRegistrationStage("faction questline", RegisterFactionQuestline);
-
-            // Station setup is optional relative to faction identity. A bad surface
-            // template or barter record must never prevent the faction itself from
-            // being registered and displayed.
             RunRegistrationStage("Mars surface station", RegisterMarsStation);
             RunRegistrationStage("faction rewards", RegisterFactionRewards);
             RunRegistrationStage("unit drops", RegisterUnitDrops);
 
-            _registered = true;
-            DiagnosticReporter.Mark("FactionRegistration", "SUCCESS: faction record exists; station/reward stages were isolated.");
-            Debug.Log("[GRK-12] Faction registration completed. Faction exists: "
+            SafeDiagnosticMark("FactionRegistration",
+                "SUCCESS: faction, alliance and portrait core validated; station/reward stages attempted independently.");
+            Debug.Log("[GRK-12] Faction registration pass completed. Faction exists: "
                 + (Data.Factions.GetRecord(FactionId) != null)
+                + "; portrait exists: " + (Data.Portraits.GetRecord("faction_" + FactionId) != null)
                 + "; station exists: " + (Data.Stations.GetRecord(StationId) != null) + ".");
         }
 
@@ -146,7 +105,7 @@ namespace GRK12_Reserve
             catch (Exception exception)
             {
                 Debug.LogError("[GRK-12] Registration stage failed (" + stageName + "): " + exception);
-                DiagnosticReporter.Mark("RegistrationStageFailed", stageName + " | " + exception.GetType().Name + ": " + exception.Message);
+                SafeDiagnosticMark("RegistrationStageFailed", stageName + " | " + exception.GetType().Name + ": " + exception.Message);
             }
         }
 
@@ -192,61 +151,80 @@ namespace GRK12_Reserve
         private static void RegisterAlliance()
         {
             AllianceRecord existingRecord = Data.Alliances.GetRecord(AllianceId);
-            if (existingRecord != null)
+            object indexedObject = Data.Descriptors["alliances"].GetDescriptor(AllianceId);
+            AllianceDescriptor indexedDescriptor = indexedObject as AllianceDescriptor;
+            if (indexedObject != null && indexedDescriptor == null)
+                throw new InvalidOperationException("Alliance descriptor index '" + AllianceId + "' has an unexpected type: " + indexedObject.GetType().FullName);
+
+            // Keep the record and descriptor index synchronized during retries.
+            AllianceDescriptor descriptor = indexedDescriptor;
+            if (descriptor == null && existingRecord != null)
+                descriptor = existingRecord.ContentDescriptor as AllianceDescriptor;
+
+            if (descriptor == null)
             {
-                if (Data.Descriptors["alliances"].GetDescriptor(AllianceId) == null)
+                AllianceDescriptor sourceDescriptor =
+                    Data.Descriptors["alliances"].GetDescriptor("Corporation") as AllianceDescriptor;
+                if (sourceDescriptor == null)
+                    throw new InvalidOperationException("Could not find the vanilla Corporation alliance descriptor.");
+
+                descriptor = UnityEngine.Object.Instantiate(sourceDescriptor);
+                if (descriptor == null)
+                    throw new InvalidOperationException("Could not clone the vanilla Corporation alliance descriptor.");
+            }
+
+            if (existingRecord == null)
+            {
+                Data.Alliances.AddRecord(AllianceId, new()
                 {
-                    AllianceDescriptor existingDescriptor = existingRecord.ContentDescriptor as AllianceDescriptor;
-                    if (existingDescriptor != null)
-                    {
-                        Data.Descriptors["alliances"].AddDescriptor(AllianceId, existingDescriptor);
-                    }
-                }
-                return;
+                    Id = AllianceId,
+                    ContentDescriptor = descriptor,
+                    AllowStrife = false,
+                    DefaultFactionType = FactionType.Corp,
+                    TradeFactionLists = new List<string> { FactionId }
+                });
+                existingRecord = Data.Alliances.GetRecord(AllianceId);
             }
-
-            AllianceDescriptor sourceDescriptor = Data.Descriptors["alliances"].GetDescriptor("Corporation") as AllianceDescriptor;
-            if (sourceDescriptor == null)
+            else
             {
-                throw new InvalidOperationException("Could not find the vanilla Corporation alliance descriptor.");
+                existingRecord.ContentDescriptor = descriptor;
+                existingRecord.AllowStrife = false;
+                existingRecord.DefaultFactionType = FactionType.Corp;
+                if (existingRecord.TradeFactionLists == null)
+                    existingRecord.TradeFactionLists = new List<string>();
+                if (!existingRecord.TradeFactionLists.Contains(FactionId))
+                    existingRecord.TradeFactionLists.Add(FactionId);
             }
-
-            AllianceDescriptor descriptor = UnityEngine.Object.Instantiate(sourceDescriptor);
-            Data.Alliances.AddRecord(AllianceId, new()
-            {
-                Id = AllianceId,
-                ContentDescriptor = descriptor,
-                AllowStrife = false,
-                DefaultFactionType = FactionType.Corp,
-                TradeFactionLists = [FactionId]
-            });
 
             if (Data.Descriptors["alliances"].GetDescriptor(AllianceId) == null)
-            {
                 Data.Descriptors["alliances"].AddDescriptor(AllianceId, descriptor);
-            }
+
+            EnsureAllianceCoreReady();
         }
 
         private static void RegisterFaction()
         {
-            // The faction core must not depend on Data.Portraits: that registry may
-            // not be ready during AfterConfigsLoaded, while the faction itself must
-            // already exist before runtime faction initialization.
             FactionRecord existingFaction = Data.Factions.GetRecord(FactionId);
-            FactionDescriptor factionDescriptor = existingFaction == null
-                ? null
-                : existingFaction.ContentDescriptor as FactionDescriptor;
+            object indexedObject = Data.Descriptors["factions"].GetDescriptor(FactionId);
+            FactionDescriptor indexedDescriptor = indexedObject as FactionDescriptor;
+            if (indexedObject != null && indexedDescriptor == null)
+                throw new InvalidOperationException("Faction descriptor index '" + FactionId + "' has an unexpected type: " + indexedObject.GetType().FullName);
+
+            // Keep the record and descriptor table pointed at the same ScriptableObject.
+            FactionDescriptor factionDescriptor = indexedDescriptor;
+            if (factionDescriptor == null && existingFaction != null)
+                factionDescriptor = existingFaction.ContentDescriptor as FactionDescriptor;
 
             if (factionDescriptor == null)
             {
                 FactionDescriptor sourceFactionDescriptor =
                     Data.Descriptors["factions"].GetDescriptor("RealWare") as FactionDescriptor;
                 if (sourceFactionDescriptor == null)
-                {
                     throw new InvalidOperationException("Could not find the vanilla RealWare faction descriptor.");
-                }
 
                 factionDescriptor = UnityEngine.Object.Instantiate(sourceFactionDescriptor);
+                if (factionDescriptor == null)
+                    throw new InvalidOperationException("Could not clone the vanilla RealWare faction descriptor.");
             }
 
             if (existingFaction == null)
@@ -272,50 +250,68 @@ namespace GRK12_Reserve
                     CanBeCaptured = true,
                     CanBeTraded = true
                 });
+                existingFaction = Data.Factions.GetRecord(FactionId);
                 Debug.Log("[GRK-12] Core faction record inserted.");
             }
             else
             {
-                Debug.Log("[GRK-12] Core faction record already exists.");
+                // Heal incomplete records left behind by an interrupted previous stage.
+                existingFaction.ContentDescriptor = factionDescriptor;
+                existingFaction.Enabled = true;
+                existingFaction.InitialPower = 900;
+                existingFaction.InitialTechLevel = 1;
+                existingFaction.InitialPlayerReputation = -10;
+                existingFaction.FactionType = FactionType.Corp;
+                existingFaction.AllianceType = AllianceId;
+                existingFaction.SpawnMissionChance = 0.1f;
+                existingFaction.GuardCreatureId = "soldier";
+                existingFaction.AgentCreatureId = "warden";
+                existingFaction.CeoMobClassId = string.Empty;
+                existingFaction.MinQmorphosWhenVictims = 0;
+                existingFaction.UseGeneralRewards = true;
+                existingFaction.PortraitsByStrategy = false;
+                existingFaction.CanBeCaptured = true;
+                existingFaction.CanBeTraded = true;
+                if (existingFaction.ItemDropCategories == null)
+                    existingFaction.ItemDropCategories = new List<string>();
+                if (!existingFaction.ItemDropCategories.Contains(FactionId))
+                    existingFaction.ItemDropCategories.Add(FactionId);
+                Debug.Log("[GRK-12] Existing faction record repaired and normalized.");
             }
 
-            try
-            {
-                if (Data.Descriptors["factions"].GetDescriptor(FactionId) == null)
-                {
-                    Data.Descriptors["factions"].AddDescriptor(FactionId, factionDescriptor);
-                }
-                Debug.Log("[GRK-12] Faction descriptor index is ready.");
-            }
-            catch (Exception exception)
-            {
-                Debug.LogError("[GRK-12] Faction record exists, but descriptor indexing failed: " + exception);
-                throw;
-            }
+            if (existingFaction == null)
+                throw new InvalidOperationException("Faction record insertion returned without a retrievable record.");
 
-            Debug.Log("[GRK-12] Faction core registration finished. Exists="
-                + (Data.Factions.GetRecord(FactionId) != null)
-                + "; descriptor=" + (Data.Descriptors["factions"].GetDescriptor(FactionId) != null) + ".");
+            if (Data.Descriptors["factions"].GetDescriptor(FactionId) == null)
+                Data.Descriptors["factions"].AddDescriptor(FactionId, factionDescriptor);
+
+            EnsureFactionCoreReady();
+            Debug.Log("[GRK-12] Faction core record and descriptor index are synchronized.");
         }
 
         private static void RegisterFactionPortrait()
         {
             string portraitId = "faction_" + FactionId;
             var existingPortraitRecord = Data.Portraits.GetRecord(portraitId);
-            PortraitDescriptor portrait = existingPortraitRecord == null
-                ? null
-                : existingPortraitRecord.ContentDescriptor as PortraitDescriptor;
+            object indexedObject = Data.Descriptors["portraits"].GetDescriptor(portraitId);
+            PortraitDescriptor indexedDescriptor = indexedObject as PortraitDescriptor;
+            if (indexedObject != null && indexedDescriptor == null)
+                throw new InvalidOperationException("Portrait descriptor index '" + portraitId + "' has an unexpected type: " + indexedObject.GetType().FullName);
+
+            PortraitDescriptor portrait = indexedDescriptor;
+            if (portrait == null && existingPortraitRecord != null)
+                portrait = existingPortraitRecord.ContentDescriptor as PortraitDescriptor;
 
             if (portrait == null)
             {
                 PortraitDescriptor sourcePortrait =
                     Data.Descriptors["portraits"].GetDescriptor("faction_RealWare") as PortraitDescriptor;
                 if (sourcePortrait == null)
-                {
                     throw new InvalidOperationException("Could not find the vanilla RealWare faction portrait descriptor.");
-                }
 
                 portrait = UnityEngine.Object.Instantiate(sourcePortrait);
+                if (portrait == null)
+                    throw new InvalidOperationException("Could not clone the vanilla RealWare faction portrait descriptor.");
             }
 
             if (existingPortraitRecord == null)
@@ -326,13 +322,100 @@ namespace GRK12_Reserve
                     ContentDescriptor = portrait
                 });
             }
-
-            if (Data.Descriptors["portraits"].GetDescriptor(portraitId) == null)
+            else
             {
-                Data.Descriptors["portraits"].AddDescriptor(portraitId, portrait);
+                existingPortraitRecord.ContentDescriptor = portrait;
             }
 
-            Debug.Log("[GRK-12] Faction portrait record and descriptor registered.");
+            if (Data.Descriptors["portraits"].GetDescriptor(portraitId) == null)
+                Data.Descriptors["portraits"].AddDescriptor(portraitId, portrait);
+
+            EnsureFactionPortraitReady();
+            Debug.Log("[GRK-12] Faction portrait record and descriptor index are synchronized.");
+        }
+
+        private static void EnsureAllianceCoreReady()
+        {
+            AllianceRecord record = Data.Alliances.GetRecord(AllianceId);
+            AllianceDescriptor descriptor =
+                Data.Descriptors["alliances"].GetDescriptor(AllianceId) as AllianceDescriptor;
+
+            if (record == null || record.ContentDescriptor == null || descriptor == null)
+                throw new InvalidOperationException("Alliance core is incomplete: record, ContentDescriptor and descriptor index must all exist.");
+            if (record.ContentDescriptor != descriptor)
+                record.ContentDescriptor = descriptor;
+        }
+
+        private static void EnsureFactionPortraitReady()
+        {
+            string portraitId = "faction_" + FactionId;
+            var record = Data.Portraits.GetRecord(portraitId);
+            PortraitDescriptor descriptor =
+                Data.Descriptors["portraits"].GetDescriptor(portraitId) as PortraitDescriptor;
+
+            if (record == null || record.ContentDescriptor == null || descriptor == null)
+                throw new InvalidOperationException("Faction portrait is incomplete: record, ContentDescriptor and descriptor index must all exist.");
+            if (record.ContentDescriptor != descriptor)
+                record.ContentDescriptor = descriptor;
+        }
+
+        private static void EnsureFactionCoreReady()
+        {
+            FactionRecord record = Data.Factions.GetRecord(FactionId);
+            FactionDescriptor descriptor =
+                Data.Descriptors["factions"].GetDescriptor(FactionId) as FactionDescriptor;
+
+            if (record == null || record.ContentDescriptor == null || descriptor == null)
+                throw new InvalidOperationException("Faction core is incomplete: record, ContentDescriptor and descriptor index must all exist.");
+            if (!record.Enabled)
+                throw new InvalidOperationException("Faction '" + FactionId + "' is disabled.");
+            if (!string.Equals(record.AllianceType, AllianceId, StringComparison.Ordinal))
+                throw new InvalidOperationException("Faction alliance link is incorrect: expected '" + AllianceId + "', actual '" + record.AllianceType + "'.");
+
+            if (record.ContentDescriptor != descriptor)
+                record.ContentDescriptor = descriptor;
+
+            EnsureAllianceCoreReady();
+            EnsureFactionPortraitReady();
+        }
+
+        private static bool IsAllianceCoreReady()
+        {
+            try { EnsureAllianceCoreReady(); return true; }
+            catch (Exception exception)
+            {
+                Debug.LogError("[GRK-12] Alliance core validation failed: " + exception.Message);
+                return false;
+            }
+        }
+
+        private static bool IsFactionPortraitReady()
+        {
+            try { EnsureFactionPortraitReady(); return true; }
+            catch (Exception exception)
+            {
+                Debug.LogError("[GRK-12] Faction portrait validation failed: " + exception.Message);
+                return false;
+            }
+        }
+
+        private static bool IsFactionCoreReady()
+        {
+            try { EnsureFactionCoreReady(); return true; }
+            catch (Exception exception)
+            {
+                Debug.LogError("[GRK-12] Faction core validation failed: " + exception.Message);
+                return false;
+            }
+        }
+
+        private static void SafeDiagnosticMark(string eventName, string details)
+        {
+            try { DiagnosticReporter.Mark(eventName, details); }
+            catch (Exception exception)
+            {
+                Debug.LogWarning("[GRK-12] Could not write diagnostic event '" + eventName + "': " + exception.Message);
+            }
         }
 
         private static void RegisterFactionQuestline()
@@ -355,110 +438,114 @@ namespace GRK12_Reserve
 
         private static void RegisterMarsStation()
         {
-            if (Data.Stations.GetRecord(StationId) != null)
-            {
-                return;
-            }
-
-            // Use the real Mars surface military outpost as the template.
-            // Sinkhole Oasis is a ground station, unlike the orbital Shu Center.
+            StationRecord station = Data.Stations.GetRecord(StationId);
             StationRecord surfaceTemplate = Data.Stations.GetRecord("SinkholeOasis");
-            if (surfaceTemplate == null)
+
+            if (station == null)
             {
-                throw new InvalidOperationException("Could not find vanilla Mars surface station template 'SinkholeOasis'.");
-            }
+                if (surfaceTemplate == null)
+                    throw new InvalidOperationException("Could not find vanilla Mars surface station template 'SinkholeOasis'.");
 
-            var stationDescriptor = UnityEngine.Object.Instantiate(surfaceTemplate.ContentDescriptor);
-            if (stationDescriptor == null)
-            {
-                throw new InvalidOperationException("Could not clone the vanilla Mars surface station descriptor.");
-            }
-            Data.Stations.AddRecord(StationId, new StationRecord
-            {
-                Id = StationId,
-                ContentDescriptor = stationDescriptor,
-                SpaceObjectId = surfaceTemplate.SpaceObjectId,
-                InitialOwnerFactionId = FactionId,
-                Power = 0,
-                PowerGain = 2,
-                // TechLevelGain is the station's science/technology progression output.
-                TechLevelGain = 2,
-                UncapturableByDefault = false,
-                CaptureChance = surfaceTemplate.CaptureChance,
-                MissionTemplateId = surfaceTemplate.MissionTemplateId,
-                MissionNameTemplateId = surfaceTemplate.MissionNameTemplateId,
-                BramfaturaId = surfaceTemplate.BramfaturaId,
-                StationType = surfaceTemplate.StationType,
-                SpaceObjectItemDropPercent = surfaceTemplate.SpaceObjectItemDropPercent,
-                InitialPopulation = surfaceTemplate.InitialPopulation,
-                MaxPopulation = surfaceTemplate.MaxPopulation,
-                SpawnOnStart = true
-            });
+                var descriptor = UnityEngine.Object.Instantiate(surfaceTemplate.ContentDescriptor);
+                if (descriptor == null)
+                    throw new InvalidOperationException("Could not clone the vanilla Mars surface station descriptor.");
 
-            // The station record is committed before its optional visual is changed.
-            // A reflection issue with an icon field therefore cannot cancel faction registration.
-            ApplyStationLogoSafely(stationDescriptor, "surface station");
-
-            if (Data.StationBarter.GetRecord(StationId) == null)
-            {
-                StationBarterRecord surfaceBarterTemplate = Data.StationBarter.GetRecord("SinkholeOasis");
-
-                List<string> corpProduce = surfaceBarterTemplate == null
-                    ? new List<string>()
-                    : CloneReceiptList(surfaceBarterTemplate.CorpProduceItems);
-                List<string> corpConsume = surfaceBarterTemplate == null
-                    ? new List<string>()
-                    : CloneReceiptList(surfaceBarterTemplate.CorpAdditionalConsumeItems);
-                List<string> civProduce = surfaceBarterTemplate == null
-                    ? new List<string>()
-                    : CloneReceiptList(surfaceBarterTemplate.CivResProduceItems);
-                List<string> civConsume = surfaceBarterTemplate == null
-                    ? new List<string>()
-                    : CloneReceiptList(surfaceBarterTemplate.CivResAdditionalConsumeItems);
-                List<string> quasiProduce = surfaceBarterTemplate == null
-                    ? new List<string>()
-                    : CloneReceiptList(surfaceBarterTemplate.QuasiProduceItems);
-                List<string> quasiConsume = surfaceBarterTemplate == null
-                    ? new List<string>()
-                    : CloneReceiptList(surfaceBarterTemplate.QuasiAdditionalConsumeItems);
-                List<string> pirateProduce = surfaceBarterTemplate == null
-                    ? new List<string>()
-                    : CloneReceiptList(surfaceBarterTemplate.PiratesProduceItems);
-                List<string> pirateConsume = surfaceBarterTemplate == null
-                    ? new List<string>()
-                    : CloneReceiptList(surfaceBarterTemplate.PiratesAdditionalConsumeItems);
-
-                // Add a real scientific production loop to the corporate station.
-                // lab_basic: AI modules -> research disks + tech progress.
-                // device_science: research disks + welding machines -> scientific equipment.
-                // use_science: scientific equipment -> additional tech progress.
-                // lab_engineer: military parts -> prototype schematics + tech progress.
-                AddReceiptOnce(corpProduce, "lab_basic");
-                AddReceiptOnce(corpProduce, "device_science");
-                AddReceiptOnce(corpProduce, "use_science");
-                AddReceiptOnce(corpProduce, "lab_engineer");
-
-                if (surfaceBarterTemplate == null)
+                Data.Stations.AddRecord(StationId, new StationRecord
                 {
-                    Debug.LogWarning("[GRK-12] No Sinkhole Oasis barter template was found; created the surface station with its own science receipts only.");
-                }
+                    Id = StationId,
+                    ContentDescriptor = descriptor,
+                    SpaceObjectId = surfaceTemplate.SpaceObjectId,
+                    InitialOwnerFactionId = FactionId,
+                    Power = 0,
+                    PowerGain = 2,
+                    TechLevelGain = 2,
+                    UncapturableByDefault = false,
+                    CaptureChance = surfaceTemplate.CaptureChance,
+                    MissionTemplateId = surfaceTemplate.MissionTemplateId,
+                    MissionNameTemplateId = surfaceTemplate.MissionNameTemplateId,
+                    BramfaturaId = surfaceTemplate.BramfaturaId,
+                    StationType = surfaceTemplate.StationType,
+                    SpaceObjectItemDropPercent = surfaceTemplate.SpaceObjectItemDropPercent,
+                    InitialPopulation = surfaceTemplate.InitialPopulation,
+                    MaxPopulation = surfaceTemplate.MaxPopulation,
+                    SpawnOnStart = true
+                });
+                station = Data.Stations.GetRecord(StationId);
+            }
+            else if (station.ContentDescriptor == null)
+            {
+                if (surfaceTemplate == null || surfaceTemplate.ContentDescriptor == null)
+                    throw new InvalidOperationException("Existing GRK-12 station has no descriptor and the Sinkhole Oasis template is unavailable.");
 
-                Data.StationBarter.AddRecord(StationId, new StationBarterRecord
+                station.ContentDescriptor = UnityEngine.Object.Instantiate(surfaceTemplate.ContentDescriptor);
+                if (station.ContentDescriptor == null)
+                    throw new InvalidOperationException("Could not repair the GRK-12 station descriptor.");
+            }
+
+            if (station == null)
+                throw new InvalidOperationException("Station insertion returned without a retrievable record.");
+
+            station.InitialOwnerFactionId = FactionId;
+            station.Power = 0;
+            station.PowerGain = 2;
+            station.TechLevelGain = 2;
+            station.UncapturableByDefault = false;
+            station.SpawnOnStart = true;
+            if (surfaceTemplate != null)
+            {
+                station.SpaceObjectId = surfaceTemplate.SpaceObjectId;
+                station.CaptureChance = surfaceTemplate.CaptureChance;
+                station.MissionTemplateId = surfaceTemplate.MissionTemplateId;
+                station.MissionNameTemplateId = surfaceTemplate.MissionNameTemplateId;
+                station.BramfaturaId = surfaceTemplate.BramfaturaId;
+                station.StationType = surfaceTemplate.StationType;
+                station.SpaceObjectItemDropPercent = surfaceTemplate.SpaceObjectItemDropPercent;
+                station.InitialPopulation = surfaceTemplate.InitialPopulation;
+                station.MaxPopulation = surfaceTemplate.MaxPopulation;
+            }
+
+            ApplyStationLogoSafely(station.ContentDescriptor, "surface station");
+
+            StationBarterRecord surfaceBarterTemplate = Data.StationBarter.GetRecord("SinkholeOasis");
+            StationBarterRecord barter = Data.StationBarter.GetRecord(StationId);
+            if (barter == null)
+            {
+                barter = new StationBarterRecord
                 {
                     Id = StationId,
                     ContentDescriptor = null,
-                    CorpProduceItems = corpProduce,
-                    CorpAdditionalConsumeItems = corpConsume,
-                    CivResProduceItems = civProduce,
-                    CivResAdditionalConsumeItems = civConsume,
-                    QuasiProduceItems = quasiProduce,
-                    QuasiAdditionalConsumeItems = quasiConsume,
-                    PiratesProduceItems = pirateProduce,
-                    PiratesAdditionalConsumeItems = pirateConsume
-                });
-
-                Debug.Log("[GRK-12] Surface station barter registered. Corporate science receipts: lab_basic, device_science, use_science, lab_engineer.");
+                    CorpProduceItems = CloneReceiptList(surfaceBarterTemplate == null ? null : surfaceBarterTemplate.CorpProduceItems),
+                    CorpAdditionalConsumeItems = CloneReceiptList(surfaceBarterTemplate == null ? null : surfaceBarterTemplate.CorpAdditionalConsumeItems),
+                    CivResProduceItems = CloneReceiptList(surfaceBarterTemplate == null ? null : surfaceBarterTemplate.CivResProduceItems),
+                    CivResAdditionalConsumeItems = CloneReceiptList(surfaceBarterTemplate == null ? null : surfaceBarterTemplate.CivResAdditionalConsumeItems),
+                    QuasiProduceItems = CloneReceiptList(surfaceBarterTemplate == null ? null : surfaceBarterTemplate.QuasiProduceItems),
+                    QuasiAdditionalConsumeItems = CloneReceiptList(surfaceBarterTemplate == null ? null : surfaceBarterTemplate.QuasiAdditionalConsumeItems),
+                    PiratesProduceItems = CloneReceiptList(surfaceBarterTemplate == null ? null : surfaceBarterTemplate.PiratesProduceItems),
+                    PiratesAdditionalConsumeItems = CloneReceiptList(surfaceBarterTemplate == null ? null : surfaceBarterTemplate.PiratesAdditionalConsumeItems)
+                };
+                Data.StationBarter.AddRecord(StationId, barter);
+                barter = Data.StationBarter.GetRecord(StationId);
             }
+
+            if (barter == null)
+                throw new InvalidOperationException("Station barter insertion returned without a retrievable record.");
+
+            if (barter.CorpProduceItems == null) barter.CorpProduceItems = CloneReceiptList(surfaceBarterTemplate == null ? null : surfaceBarterTemplate.CorpProduceItems);
+            if (barter.CorpAdditionalConsumeItems == null) barter.CorpAdditionalConsumeItems = CloneReceiptList(surfaceBarterTemplate == null ? null : surfaceBarterTemplate.CorpAdditionalConsumeItems);
+            if (barter.CivResProduceItems == null) barter.CivResProduceItems = CloneReceiptList(surfaceBarterTemplate == null ? null : surfaceBarterTemplate.CivResProduceItems);
+            if (barter.CivResAdditionalConsumeItems == null) barter.CivResAdditionalConsumeItems = CloneReceiptList(surfaceBarterTemplate == null ? null : surfaceBarterTemplate.CivResAdditionalConsumeItems);
+            if (barter.QuasiProduceItems == null) barter.QuasiProduceItems = CloneReceiptList(surfaceBarterTemplate == null ? null : surfaceBarterTemplate.QuasiProduceItems);
+            if (barter.QuasiAdditionalConsumeItems == null) barter.QuasiAdditionalConsumeItems = CloneReceiptList(surfaceBarterTemplate == null ? null : surfaceBarterTemplate.QuasiAdditionalConsumeItems);
+            if (barter.PiratesProduceItems == null) barter.PiratesProduceItems = CloneReceiptList(surfaceBarterTemplate == null ? null : surfaceBarterTemplate.PiratesProduceItems);
+            if (barter.PiratesAdditionalConsumeItems == null) barter.PiratesAdditionalConsumeItems = CloneReceiptList(surfaceBarterTemplate == null ? null : surfaceBarterTemplate.PiratesAdditionalConsumeItems);
+
+            AddReceiptOnce(barter.CorpProduceItems, "lab_basic");
+            AddReceiptOnce(barter.CorpProduceItems, "device_science");
+            AddReceiptOnce(barter.CorpProduceItems, "use_science");
+            AddReceiptOnce(barter.CorpProduceItems, "lab_engineer");
+
+            Debug.Log("[GRK-12] Mars surface station and barter record validated. "
+                + "Corporate science receipts: lab_basic, device_science, use_science, lab_engineer.");
         }
 
         private static List<string> CloneReceiptList(List<string> source)

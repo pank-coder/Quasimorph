@@ -14,8 +14,17 @@ namespace GRK12_Reserve
         {
             DiagnosticReporter.Initialize();
             DiagnosticReporter.Mark("BeforeBootstrap", "Harmony patch installation starting.");
-            new Harmony("grk12.reserve").PatchAll(typeof(ModMain).Assembly);
-            Debug.Log("[GRK-12] Harmony patches installed.");
+            try
+            {
+                new Harmony("grk12.reserve").PatchAll(typeof(ModMain).Assembly);
+                DiagnosticReporter.Mark("HarmonyPatches", "PatchAll completed.");
+                Debug.Log("[GRK-12] Harmony patches installed.");
+            }
+            catch (Exception exception)
+            {
+                Debug.LogError("[GRK-12] Harmony patch installation failed: " + exception);
+                try { DiagnosticReporter.Mark("HarmonyPatchesFailed", exception.ToString()); } catch { }
+            }
         }
 
         [Hook(ModHookType.AfterConfigsLoaded)]
@@ -76,6 +85,32 @@ namespace GRK12_Reserve
                 {
                     // Logging failure must never stop unrelated mod registration stages.
                 }
+            }
+        }
+
+        [Hook(ModHookType.MainMenuStarted)]
+        public static void MainMenuStarted(IModContext context)
+        {
+            try
+            {
+                bool factionExists = Data.Factions.GetRecord(FactionRegistrar.FactionId) != null;
+                bool allianceExists = Data.Alliances.GetRecord(FactionRegistrar.AllianceId) != null;
+                bool portraitExists = Data.Portraits.GetRecord("faction_" + FactionRegistrar.FactionId) != null;
+                bool factionDescriptorExists =
+                    Data.Descriptors["factions"].GetDescriptor(FactionRegistrar.FactionId) != null;
+
+                DiagnosticReporter.Mark("MainMenuStarted",
+                    "factionExists=" + factionExists
+                    + "; allianceExists=" + allianceExists
+                    + "; portraitExists=" + portraitExists
+                    + "; factionDescriptorExists=" + factionDescriptorExists + ".");
+                Debug.Log("[GRK-12] Main menu registry check: faction=" + factionExists
+                    + ", alliance=" + allianceExists + ", portrait=" + portraitExists + ".");
+            }
+            catch (Exception exception)
+            {
+                Debug.LogError("[GRK-12] Main menu faction registry check failed: " + exception);
+                try { DiagnosticReporter.Mark("MainMenuStartedFailed", exception.ToString()); } catch { }
             }
         }
 

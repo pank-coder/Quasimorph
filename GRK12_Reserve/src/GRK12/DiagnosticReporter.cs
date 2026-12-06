@@ -69,12 +69,25 @@ namespace GRK12_Reserve
                 DumpMember(factionRecord, "InitialPower");
                 DumpMember(factionRecord, "InitialTechLevel");
                 DumpMember(factionRecord, "ContentDescriptor");
+                CheckObject("Faction ContentDescriptor payload", GetMember(factionRecord, "ContentDescriptor"));
+                string allianceLink = GetMember(factionRecord, "AllianceType") as string;
+                Write("[INFO] Faction alliance link: " + (allianceLink ?? "<null>"));
+                if (!string.Equals(allianceLink, FactionRegistrar.AllianceId, StringComparison.Ordinal))
+                    Write("[FAIL] Faction alliance link does not match the GRK-12 alliance.");
             }
             CheckDescriptor("factions", FactionRegistrar.FactionId);
+
+            object allianceRecord = SafeGet(() => Data.Alliances.GetRecord(FactionRegistrar.AllianceId));
             CheckRecord("Alliance", FactionRegistrar.AllianceId, () => Data.Alliances.GetRecord(FactionRegistrar.AllianceId));
+            if (allianceRecord != null)
+                CheckObject("Alliance ContentDescriptor payload", GetMember(allianceRecord, "ContentDescriptor"));
             CheckDescriptor("alliances", FactionRegistrar.AllianceId);
+
+            object portraitRecord = SafeGet(() => Data.Portraits.GetRecord("faction_" + FactionRegistrar.FactionId));
             CheckRecord("Faction portrait", "faction_" + FactionRegistrar.FactionId,
                 () => Data.Portraits.GetRecord("faction_" + FactionRegistrar.FactionId));
+            if (portraitRecord != null)
+                CheckObject("Portrait ContentDescriptor payload", GetMember(portraitRecord, "ContentDescriptor"));
             CheckDescriptor("portraits", "faction_" + FactionRegistrar.FactionId);
             CheckRecord("Station", FactionRegistrar.StationId, () => Data.Stations.GetRecord(FactionRegistrar.StationId));
             CheckRecord("Tech chip root item", TechnologyRegistrar.CompanyChipId, () => Data.Items.GetRecord(TechnologyRegistrar.CompanyChipId));
