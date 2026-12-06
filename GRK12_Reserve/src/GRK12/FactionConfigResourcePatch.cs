@@ -51,7 +51,7 @@ namespace GRK12_Reserve
                 }
 
                 string rewritten = FactionConfigRewriter.Rewrite(source.text);
-                if (ReferenceEquals(rewritten, source.text))
+                if (string.Equals(rewritten, source.text, StringComparison.Ordinal))
                 {
                     if (!_loggedAlreadyPresent)
                     {
