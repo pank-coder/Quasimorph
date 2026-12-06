@@ -29,25 +29,41 @@ namespace GRK12_Reserve
 
         internal static void RegisterFactionCoreEarly()
         {
-            // AfterConfigsLoaded runs before the game's faction runtime is built.
-            // The alliance and fixed portrait must be fully indexed before the faction
-            // record is inserted; inserting a faction with a missing portrait leaves
-            // a broken runtime entry that cannot be repaired reliably after bootstrap.
+            // The faction record and its alliance/descriptor must exist before the
+            // game's faction runtime is constructed. Data.Portraits is optional here:
+            // its registry may be populated later, so portrait failure must not block
+            // the faction's identity from being registered.
             RegisterAlliance();
             EnsureAllianceCoreReady();
-
-            RegisterFactionPortrait();
-            EnsureFactionPortraitReady();
 
             RegisterFaction();
             EnsureFactionCoreReady();
 
+            // Try to install the fixed portrait early when possible, but keep it
+            // isolated from the faction core. AfterBootstrap retries it once all
+            // registries are available and before the main menu is shown.
+            RunRegistrationStage("early optional faction portrait", RegisterFactionPortrait);
+
+            bool portraitRecordExists = false;
+            bool portraitDescriptorExists = false;
+            try
+            {
+                portraitRecordExists = Data.Portraits.GetRecord("faction_" + FactionId) != null;
+                portraitDescriptorExists =
+                    Data.Descriptors["portraits"].GetDescriptor("faction_" + FactionId) != null;
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning("[GRK-12] Portrait registry is not ready during AfterConfigsLoaded; it will be retried after bootstrap. " + exception.Message);
+            }
+
             SafeDiagnosticMark("EarlyFactionCoreRegistration",
                 "phase=AfterConfigsLoaded; factionExists=True; factionDescriptorExists=True;"
-                + " allianceExists=True; allianceDescriptorExists=True;"
-                + " portraitExists=True; portraitDescriptorExists=True; enabled=True;"
-                + " allianceLink=" + AllianceId + ".");
-            Debug.Log("[GRK-12] Faction core, alliance and fixed portrait are registered before runtime bootstrap.");
+                + " allianceExists=True; allianceDescriptorExists=True; enabled=True;"
+                + " allianceLink=" + AllianceId
+                + "; portraitRecordExists=" + portraitRecordExists
+                + "; portraitDescriptorExists=" + portraitDescriptorExists + ".");
+            Debug.Log("[GRK-12] Faction core and alliance registered before runtime bootstrap.");
         }
 
         internal static void RegisterFactionAndMarsStation(string modContentPath)
@@ -64,20 +80,22 @@ namespace GRK12_Reserve
                 return;
             }
 
-            RunRegistrationStage("faction portrait repair", RegisterFactionPortrait);
-            if (!IsFactionPortraitReady())
-            {
-                Debug.LogError("[GRK-12] Fixed faction portrait is incomplete after bootstrap; faction repair is skipped.");
-                SafeDiagnosticMark("FactionRegistration", "FAILED: portrait record/descriptor/content descriptor incomplete.");
-                return;
-            }
-
             RunRegistrationStage("faction core repair", RegisterFaction);
             if (!IsFactionCoreReady())
             {
                 Debug.LogError("[GRK-12] Faction core is incomplete after its repair stage. Station, rewards and drops are skipped.");
                 SafeDiagnosticMark("FactionRegistration", "FAILED: faction record/descriptor/content descriptor or alliance link incomplete.");
                 return;
+            }
+
+            // The fixed portrait is visual metadata, not faction identity. Retry it
+            // after bootstrap, but do not suppress an otherwise valid faction if a
+            // portrait descriptor is unavailable in this game build.
+            RunRegistrationStage("faction portrait repair", RegisterFactionPortrait);
+            if (!IsFactionPortraitReady())
+            {
+                Debug.LogWarning("[GRK-12] Faction core is valid, but its fixed portrait is unavailable; the faction will remain registered.");
+                SafeDiagnosticMark("FactionPortrait", "OPTIONAL: portrait record/descriptor/content descriptor incomplete after bootstrap.");
             }
 
             RunRegistrationStage("faction/station emblem", ApplyFactionLogos);
@@ -376,7 +394,6 @@ namespace GRK12_Reserve
                 record.ContentDescriptor = descriptor;
 
             EnsureAllianceCoreReady();
-            EnsureFactionPortraitReady();
         }
 
         private static bool IsAllianceCoreReady()
