@@ -1,0 +1,573 @@
+Mono path[0] = 'C:/Program Files (x86)/Steam/steamapps/common/Quasimorph/Quasimorph_Data/Managed'
+Mono config path = 'C:/Program Files (x86)/Steam/steamapps/common/Quasimorph/MonoBleedingEdge/etc'
+Input System module state changed to: Initialized.
+[PhysX] Initialized MultithreadedTaskDispatcher with 12 workers.
+Initialize engine version: 2022.3.62f2 (7670c08855a9)
+[Subsystems] Discovering subsystems at path C:/Program Files (x86)/Steam/steamapps/common/Quasimorph/Quasimorph_Data/UnitySubsystems
+GfxDevice: creating device client; threaded=1; jobified=0
+Direct3D:
+    Version:  Direct3D 11.0 [level 11.1]
+    Renderer: Intel(R) UHD Graphics (ID=0x46a3)
+    Vendor:   Intel
+    VRAM:     8054 MB
+    Driver:   32.0.101.7088
+Begin MonoManager ReloadAssembly
+- Loaded All Assemblies, in  0.331 seconds
+- Finished resetting the current domain, in  0.003 seconds
+<RI> Initializing input.
+<RI> Input initialized.
+<RI> Initialized touch support.
+[PhysX] Initialized MultithreadedTaskDispatcher with 12 workers.
+UnloadTime: 1.023200 ms
+Total workshop items count: 0, request time 0,01664907
+Cache types, process took 0,28 seconds.
+[GRK-12] Faction config Harmony target resolved: MGSC.CustomResources.Load(string).
+Fallback handler could not load library C:/Program Files (x86)/Steam/steamapps/common/Quasimorph/Quasimorph_Data/MonoBleedingEdge/data-0000015FB913AD10.dll
+Fallback handler could not load library C:/Program Files (x86)/Steam/steamapps/common/Quasimorph/Quasimorph_Data/MonoBleedingEdge/data-0000015FB94CF060.dll
+[GRK-12] Harmony patches installed.
+---------------------------------
+Game version: 1.0.4.590s.969afc6.
+OS: Windows 10  (10.0.19045) 64bit.
+Resolution: 1920x1200, fullScreenMode: FullScreenWindow.
+System language: Russian, locale: ru-RU.
+System memory size: 16108 mb.
+Genuine: True, genuineCheckAvailable: False.
+Total 1 loaded. Mods list:
+Mod GRK12_Reserve loaded.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/tilesets_descriptors'; resultType=MGSC.DescriptorsCollection.
+[GRK-12] CustomResources.Load observed path='TooltipIcons'; resultType=MGSC.ItemPropertyIconSheet.
+[GRK-12] CustomResources.Load observed path='config_globals'; resultType=UnityEngine.TextAsset.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/global_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/starting_items_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/tutorialancomreward_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='config_difficulty'; resultType=UnityEngine.TextAsset.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/progression_difficulty_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/mission_difficulty_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/difficulty_settings_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/difficulty_presets_descriptors'; resultType=MGSC.DescriptorsCollection.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/procmissions_descriptors'; resultType=MGSC.DescriptorsCollection.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/missionobjectives_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/prizes_by_rating_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='config_items'; resultType=UnityEngine.TextAsset.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/throwingweapons_descriptors'; resultType=MGSC.DescriptorsCollection.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/meleeweapons_descriptors'; resultType=MGSC.DescriptorsCollection.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/rangeweapons_descriptors'; resultType=MGSC.DescriptorsCollection.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/ammo_descriptors'; resultType=MGSC.DescriptorsCollection.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/backpacks_descriptors'; resultType=MGSC.DescriptorsCollection.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/vests_descriptors'; resultType=MGSC.DescriptorsCollection.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/armors_descriptors'; resultType=MGSC.DescriptorsCollection.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/helmets_descriptors'; resultType=MGSC.DescriptorsCollection.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/leggings_descriptors'; resultType=MGSC.DescriptorsCollection.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/boots_descriptors'; resultType=MGSC.DescriptorsCollection.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/consumables_descriptors'; resultType=MGSC.DescriptorsCollection.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/fixation_medicine_descriptors'; resultType=MGSC.DescriptorsCollection.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/repairs_descriptors'; resultType=MGSC.DescriptorsCollection.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/general_devices_descriptors'; resultType=MGSC.DescriptorsCollection.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/placeable_devices_descriptors'; resultType=MGSC.DescriptorsCollection.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/skulls_descriptors'; resultType=MGSC.DescriptorsCollection.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/grenades_descriptors'; resultType=MGSC.DescriptorsCollection.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/augmentations_descriptors'; resultType=MGSC.DescriptorsCollection.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/implants_descriptors'; resultType=MGSC.DescriptorsCollection.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/trash_descriptors'; resultType=MGSC.DescriptorsCollection.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/datadisks_descriptors'; resultType=MGSC.DescriptorsCollection.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/expgainers_descriptors'; resultType=MGSC.DescriptorsCollection.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/pactcomponents_descriptors'; resultType=MGSC.DescriptorsCollection.
+[GRK-12] CustomResources.Load observed path='config_items_properties'; resultType=UnityEngine.TextAsset.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/itemtraits_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/explosions_descriptors'; resultType=MGSC.DescriptorsCollection.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/projectiles_descriptors'; resultType=MGSC.DescriptorsCollection.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/firemodes_descriptors'; resultType=MGSC.DescriptorsCollection.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/armorsets_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='config_crafting'; resultType=UnityEngine.TextAsset.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/workbenchreceipts_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/itemreceipts_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/itemexpire_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='config_items_drops'; resultType=UnityEngine.TextAsset.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/containers_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/itemdrop_marauderExtra_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/itemdrop_AztecAltar_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/itemdrop_matrixContainer_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/itemdrop_trashbin_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/itemdrop_bookcaseContainer_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/itemdrop_aztecChest_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/itemdrop_scienceContainer_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/itemdrop_serverContainer_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/itemdrop_industryContainer_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/itemdrop_medicalcontainer_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/itemdrop_ammocontainer_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/itemdrop_weaponSmallcontainer_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/itemdrop_weaponBigcontainer_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/itemdrop_weaponElitecontainer_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/itemdrop_armorContainer_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/itemdrop_watermelonGrowbox_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/itemdrop_cabbageGrowbox_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/itemdrop_watertankdrop_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/itemdrop_toxicbarreldrop_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/itemdrop_toiletdrop_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/itemdrop_bloodsinkdrop_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/itemdrop_poppycontainer_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/itemdrop_redbarreldrop_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/itemdrop_aedContainer_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/itemdrop_extinguisherContainer_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/itemdrop_VendingMachine_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/itemdrop_toolSmallContainer_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/itemdrop_christmasHat_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='config_faction_drops'; resultType=UnityEngine.TextAsset.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_AnCom_rewardEquipment_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_AnCom_rewardChips_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_AnCom_rewardConsumables_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_Hive_rewardEquipment_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_Hive_rewardChips_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_Hive_rewardConsumables_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_Tezctlan_rewardEquipment_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_Tezctlan_rewardConsumables_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_XiomaraMasks_rewardEquipment_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_XiomaraMasks_rewardConsumables_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_SBN_rewardEquipment_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_SBN_rewardChips_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_SBN_rewardConsumables_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_RealWare_rewardEquipment_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_RealWare_rewardChips_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_RealWare_rewardConsumables_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_DaydreamChems_rewardEquipment_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_DaydreamChems_rewardChips_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_DaydreamChems_rewardConsumables_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_PlanetBridge_rewardEquipment_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_PlanetBridge_rewardChips_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_PlanetBridge_rewardConsumables_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_Grasshopper_rewardEquipment_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_Grasshopper_rewardChips_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_Grasshopper_rewardConsumables_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_Sunlight_rewardEquipment_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_Sunlight_rewardChips_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_Sunlight_rewardConsumables_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_Emeraldlight_rewardEquipment_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_Emeraldlight_rewardChips_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_Emeraldlight_rewardConsumables_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_FrancheComte_rewardEquipment_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_FrancheComte_rewardChips_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_FrancheComte_rewardConsumables_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_ChurchRevelation_rewardEquipment_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_ChurchRevelation_rewardChips_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_ChurchRevelation_rewardConsumables_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_ChurchGannix_rewardEquipment_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_ChurchGannix_rewardChips_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_ChurchGannix_rewardConsumables_descriptors'; resultType=<null>.
+[GRK-12] CustomResources.Load observed path='DescriptorsCollections/factiondrop_CoreWard_rewardEquipment_descriptors'; resultType=<null>.
+Actors loaded, process took 6,95 seconds.
+[GRK-12] Configuration loaded; registering the GRK-12 faction core before runtime initialization.
+[GRK-12] Faction record cloned from the 1.0.4 RealWare template and inserted.
+[GRK-12] Faction record and descriptor index are synchronized.
+[GRK-12] Registration stage starting: early optional faction portrait.
+[GRK-12] Faction portrait record and descriptor index are synchronized.
+[GRK-12] Registration stage completed: early optional faction portrait.
+[GRK-12] Registration stage starting: early faction questline.
+[GRK-12] Registration stage completed: early faction questline.
+[GRK-12] Faction core, alliance and questline registered before runtime bootstrap.
+[GRK-12] Bootstrap stage completed: early faction and alliance registration.
+[GRK-12] Registering Reserve Complex content after vanilla bootstrap.
+[GRK-12] Loaded shared weapon atlas C:/Users/гагарин/AppData/LocalLow/Magnum Scriptum LTD/Quasimorph\LocalUserPresets\GRK12_Reserve\content\Weapons\grk12_weapon_atlas.png (1024x1024); created 13/13 in-memory sprites from one texture.
+[GRK-12] Weapon atlas initialization: True.
+[GRK-12] Registering arsenal. Weapon count: 13
+[GRK-12] grk12_pm uses weapon atlas cell 0.
+[GRK-12] Indexed WeaponDescriptor for grk12_pm in rangeweapons.
+[GRK-12] grk12_pm is using its shared weapon-atlas sprite.
+[GRK-12] Registered ПМ (grk12_pm) | tech=1 | price=90 | damage=14-22 | range=5 | magazine=8 | reload=2 | firemodes=pistol_1 | faction category and rangeweapons descriptor validated.
+[GRK-12] grk12_aps uses weapon atlas cell 1.
+[GRK-12] Indexed WeaponDescriptor for grk12_aps in rangeweapons.
+[GRK-12] grk12_aps is using its shared weapon-atlas sprite.
+[GRK-12] Registered АПС (grk12_aps) | tech=2 | price=175 | damage=16-24 | range=5 | magazine=20 | reload=3 | firemodes=pistol_1,pistol_3 | faction category and rangeweapons descriptor validated.
+[GRK-12] grk12_aks74u uses weapon atlas cell 2.
+[GRK-12] Indexed WeaponDescriptor for grk12_aks74u in rangeweapons.
+[GRK-12] grk12_aks74u is using its shared weapon-atlas sprite.
+[GRK-12] Registered АКС-74У (grk12_aks74u) | tech=2 | price=190 | damage=18-27 | range=8 | magazine=30 | reload=3 | firemodes=rifle_1,rifle_3 | faction category and rangeweapons descriptor validated.
+[GRK-12] grk12_ak74 uses weapon atlas cell 3.
+[GRK-12] Indexed WeaponDescriptor for grk12_ak74 in rangeweapons.
+[GRK-12] grk12_ak74 is using its shared weapon-atlas sprite.
+[GRK-12] Registered АК-74 (grk12_ak74) | tech=3 | price=290 | damage=23-34 | range=10 | magazine=30 | reload=3 | firemodes=rifle_3,rifle_6 | faction category and rangeweapons descriptor validated.
+[GRK-12] grk12_bizon uses weapon atlas cell 4.
+[GRK-12] Indexed WeaponDescriptor for grk12_bizon in rangeweapons.
+[GRK-12] grk12_bizon is using its shared weapon-atlas sprite.
+[GRK-12] Registered ПП-19 «Бизон» (grk12_bizon) | tech=3 | price=250 | damage=15-23 | range=7 | magazine=64 | reload=4 | firemodes=pistol_3,pistol_5 | faction category and rangeweapons descriptor validated.
+[GRK-12] grk12_rpk74 uses weapon atlas cell 5.
+[GRK-12] Indexed WeaponDescriptor for grk12_rpk74 in rangeweapons.
+[GRK-12] grk12_rpk74 is using its shared weapon-atlas sprite.
+[GRK-12] Registered РПК-74 (grk12_rpk74) | tech=4 | price=400 | damage=23-35 | range=11 | magazine=45 | reload=4 | firemodes=rifle_5,rifle_8 | faction category and rangeweapons descriptor validated.
+[GRK-12] grk12_asval uses weapon atlas cell 6.
+[GRK-12] Indexed WeaponDescriptor for grk12_asval in rangeweapons.
+[GRK-12] grk12_asval is using its shared weapon-atlas sprite.
+[GRK-12] Registered АС «Вал» (grk12_asval) | tech=4 | price=450 | damage=22-33 | range=9 | magazine=20 | reload=3 | firemodes=rifle_1,rifle_3 | faction category and rangeweapons descriptor validated.
+[GRK-12] grk12_ks23 uses weapon atlas cell 7.
+[GRK-12] Indexed WeaponDescriptor for grk12_ks23 in rangeweapons.
+[GRK-12] grk12_ks23 is using its shared weapon-atlas sprite.
+[GRK-12] Registered КС-23 (grk12_ks23) | tech=4 | price=360 | damage=31-48 | range=5 | magazine=4 | reload=5 | firemodes=shotgun_narrow_1,shotgun_wide_1 | faction category and rangeweapons descriptor validated.
+[GRK-12] grk12_pkm uses weapon atlas cell 8.
+[GRK-12] Indexed WeaponDescriptor for grk12_pkm in rangeweapons.
+[GRK-12] grk12_pkm is using its shared weapon-atlas sprite.
+[GRK-12] Registered ПКМ (grk12_pkm) | tech=5 | price=560 | damage=24-36 | range=12 | magazine=100 | reload=5 | firemodes=rifle_5,rifle_8 | faction category and rangeweapons descriptor validated.
+[GRK-12] grk12_svd uses weapon atlas cell 9.
+[GRK-12] Indexed WeaponDescriptor for grk12_svd in rangeweapons.
+[GRK-12] grk12_svd is using its shared weapon-atlas sprite.
+[GRK-12] Registered СВД (grk12_svd) | tech=5 | price=600 | damage=38-56 | range=12 | magazine=10 | reload=4 | firemodes=rifle_1 | faction category and rangeweapons descriptor validated.
+[GRK-12] grk12_vss uses weapon atlas cell 10.
+[GRK-12] Indexed WeaponDescriptor for grk12_vss in rangeweapons.
+[GRK-12] grk12_vss is using its shared weapon-atlas sprite.
+[GRK-12] Registered ВСС «Винторез» (grk12_vss) | tech=5 | price=590 | damage=28-40 | range=9 | magazine=10 | reload=3 | firemodes=rifle_1,rifle_3 | faction category and rangeweapons descriptor validated.
+[GRK-12] grk12_groza uses weapon atlas cell 11.
+[GRK-12] Indexed WeaponDescriptor for grk12_groza in rangeweapons.
+[GRK-12] grk12_groza is using its shared weapon-atlas sprite.
+[GRK-12] Registered ОЦ-14 «Гроза» (grk12_groza) | tech=5 | price=500 | damage=24-36 | range=9 | magazine=20 | reload=3 | firemodes=rifle_3,rifle_6 | faction category and rangeweapons descriptor validated.
+[GRK-12] grk12_rpg6 uses weapon atlas cell 12.
+[GRK-12] Indexed WeaponDescriptor for grk12_rpg6 in rangeweapons.
+[GRK-12] grk12_rpg6 is using its shared weapon-atlas sprite.
+[GRK-12] Registered РПГ-6 (grk12_rpg6) | tech=5 | price=700 | damage=55-100 | range=6 | magazine=1 | reload=5 | firemodes=launcher_1 | faction category and rangeweapons descriptor validated.
+[GRK-12] Weapon registration completed: 13/13 records have a faction category and a matching rangeweapons descriptor.
+[GRK-12] Bootstrap stage completed: weapon arsenal.
+[GRK-12] Registered company technology chip 'grk12_reserve_chip' with 13 unlocked GRK-12 items.
+[GRK-12] Bootstrap stage completed: company tech chip.
+[GRK-12] Registration stage starting: station logo load.
+[GRK-12] Loaded GRK-12 station emblem: C:/Users/гагарин/AppData/LocalLow/Magnum Scriptum LTD/Quasimorph\LocalUserPresets\GRK12_Reserve\content\Stations\grk12_station_emblem.png (12x12).
+[GRK-12] Registration stage completed: station logo load.
+[GRK-12] Registration stage starting: alliance repair.
+[GRK-12] Registration stage completed: alliance repair.
+[GRK-12] Registration stage starting: faction core repair.
+[GRK-12] Existing faction record repaired and normalized.
+[GRK-12] Faction record and descriptor index are synchronized.
+[GRK-12] Registration stage completed: faction core repair.
+[GRK-12] Registration stage starting: faction portrait repair.
+[GRK-12] Faction portrait record and descriptor index are synchronized.
+[GRK-12] Registration stage completed: faction portrait repair.
+[GRK-12] Registration stage starting: faction/station emblem.
+[GRK-12] Applied GRK-12 emblem to 2 visual member(s) on faction descriptor FactionDescriptor.
+[GRK-12] Applied GRK-12 emblem to 1 visual member(s) on faction portrait descriptor PortraitDescriptor.
+[GRK-12] Registration stage completed: faction/station emblem.
+[GRK-12] Registration stage starting: faction questline.
+[GRK-12] Registration stage completed: faction questline.
+[GRK-12] Registration stage starting: Mars surface station.
+[GRK-12] Registration stage failed (Mars surface station): System.InvalidOperationException: Neither SinkholeOasis nor Paragon exposes a usable station ContentDescriptor/descriptor entry.
+  at GRK12_Reserve.FactionRegistrar.RegisterMarsStation () [0x000f1] in <5e82cbc1e4604879a6b1580a37edd6c9>:0 
+  at GRK12_Reserve.FactionRegistrar.RunRegistrationStage (System.String stageName, System.Action action) [0x00015] in <5e82cbc1e4604879a6b1580a37edd6c9>:0 
+[GRK-12] Registration stage starting: faction rewards.
+[GRK-12] Reward tables ready: equipment=13, consumables=8, chips=5.
+[GRK-12] Registration stage completed: faction rewards.
+[GRK-12] Registration stage starting: unit drops.
+[GRK-12] Registration stage completed: unit drops.
+[GRK-12] Faction registration pass completed. Faction exists: True; portrait available: True; station exists: False.
+[GRK-12] Bootstrap stage completed: faction and Mars surface station.
+[GRK-12] Bootstrap stage completed: post-bootstrap diagnostics.
+GameModeStateMachine transition -> MainMenu
+[GRK-12] Main menu registry check: faction=True, alliance=True, portrait=True.
+Default clip could not be found in attached animations list.
+GameModeStateMachine start new game, slot 0
+GameModeStateMachine transition -> Space (slot: 0)
+Game saved. Save process took 0,1870463 seconds.
+Game saved. Save process took 0,1886053 seconds.
+NullReferenceException: Object reference not set to an instance of an object
+  at MGSC.UI.Get[T] () [0x00005] in <346b06c1084a433e96e73b7a09ab8f28>:0 
+  at MGSC.SpaceGameMode.OnDestroy () [0x00031] in <346b06c1084a433e96e73b7a09ab8f28>:0 
+
+Input System module state changed to: ShutdownInProgress.
+Input System polling thread exited.
+Input System module state changed to: Shutdown.
+Memory Statistics:
+[ALLOC_TEMP_TLS] TLS Allocator
+  StackAllocators : 
+    [ALLOC_TEMP_MAIN]
+      Peak usage frame count: [0-1.0 KB]: 14 frames, [2.0 KB-4.0 KB]: 1 frames, [4.0 KB-8.0 KB]: 8924 frames, [16.0 KB-32.0 KB]: 1 frames, [32.0 KB-64.0 KB]: 9 frames, [64.0 KB-128.0 KB]: 1 frames, [128.0 KB-256.0 KB]: 41 frames, [256.0 KB-0.5 MB]: 4 frames, [2.0 MB-4.0 MB]: 1 frames, [4.0 MB-8.0 MB]: 4 frames
+      Initial Block Size 4.0 MB
+      Current Block Size 7.7 MB
+      Peak Allocated Bytes 7.7 MB
+      Overflow Count 2
+    [ALLOC_TEMP_Loading.AsyncRead]
+      Initial Block Size 64.0 KB
+      Current Block Size 64.0 KB
+      Peak Allocated Bytes 312 B
+      Overflow Count 0
+    [ALLOC_TEMP_Loading.PreloadManager]
+      Initial Block Size 256.0 KB
+      Current Block Size 452.0 KB
+      Peak Allocated Bytes 450.3 KB
+      Overflow Count 32
+    [ALLOC_TEMP_Background Job.Worker 8]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 54 B
+      Overflow Count 0
+    [ALLOC_TEMP_Job.Worker 6]
+      Initial Block Size 256.0 KB
+      Current Block Size 256.0 KB
+      Peak Allocated Bytes 10.8 KB
+      Overflow Count 0
+    [ALLOC_TEMP_Job.Worker 0]
+      Initial Block Size 256.0 KB
+      Current Block Size 256.0 KB
+      Peak Allocated Bytes 264 B
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 10]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 54 B
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 9]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 54 B
+      Overflow Count 0
+    [ALLOC_TEMP_Job.Worker 5]
+      Initial Block Size 256.0 KB
+      Current Block Size 256.0 KB
+      Peak Allocated Bytes 10.8 KB
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 14]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 54 B
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 6]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 54 B
+      Overflow Count 0
+    [ALLOC_TEMP_Job.Worker 4]
+      Initial Block Size 256.0 KB
+      Current Block Size 256.0 KB
+      Peak Allocated Bytes 21.7 KB
+      Overflow Count 0
+    [ALLOC_TEMP_Job.Worker 3]
+      Initial Block Size 256.0 KB
+      Current Block Size 256.0 KB
+      Peak Allocated Bytes 41.1 KB
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 12]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 54 B
+      Overflow Count 0
+    [ALLOC_TEMP_EnlightenWorker] x 3
+      Initial Block Size 64.0 KB
+      Current Block Size 64.0 KB
+      Peak Allocated Bytes 54 B
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 15]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 54 B
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 1]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 54 B
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 2]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 54 B
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 7]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 54 B
+      Overflow Count 0
+    [ALLOC_TEMP_UnityGfxDeviceWorker]
+      Initial Block Size 256.0 KB
+      Current Block Size 256.0 KB
+      Peak Allocated Bytes 45.6 KB
+      Overflow Count 0
+    [ALLOC_TEMP_AssetGarbageCollectorHelper] x 11
+      Initial Block Size 64.0 KB
+      Current Block Size 64.0 KB
+      Peak Allocated Bytes 138 B
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 5]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 54 B
+      Overflow Count 0
+    [ALLOC_TEMP_Job.Worker 9]
+      Initial Block Size 256.0 KB
+      Current Block Size 256.0 KB
+      Peak Allocated Bytes 7.1 KB
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 13]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 54 B
+      Overflow Count 0
+    [ALLOC_TEMP_Job.Worker 8]
+      Initial Block Size 256.0 KB
+      Current Block Size 256.0 KB
+      Peak Allocated Bytes 7.1 KB
+      Overflow Count 0
+    [ALLOC_TEMP_Job.Worker 7]
+      Initial Block Size 256.0 KB
+      Current Block Size 256.0 KB
+      Peak Allocated Bytes 264 B
+      Overflow Count 0
+    [ALLOC_TEMP_Job.Worker 1]
+      Initial Block Size 256.0 KB
+      Current Block Size 256.0 KB
+      Peak Allocated Bytes 41.1 KB
+      Overflow Count 0
+    [ALLOC_TEMP_Job.Worker 2]
+      Initial Block Size 256.0 KB
+      Current Block Size 256.0 KB
+      Peak Allocated Bytes 21.4 KB
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 3]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 54 B
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 11]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 54 B
+      Overflow Count 0
+    [ALLOC_TEMP_Job.Worker 10]
+      Initial Block Size 256.0 KB
+      Current Block Size 256.0 KB
+      Peak Allocated Bytes 264 B
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 0]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 54 B
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 4]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 54 B
+      Overflow Count 0
+    [ALLOC_TEMP_BatchDeleteObjects]
+      Initial Block Size 64.0 KB
+      Current Block Size 64.0 KB
+      Peak Allocated Bytes 54 B
+      Overflow Count 0
+[ALLOC_DEFAULT] Dual Thread Allocator
+  Peak main deferred allocation count 54345
+    [ALLOC_BUCKET]
+      Large Block size 4.0 MB
+      Used Block count 1
+      Peak Allocated bytes 4.0 MB
+      Failed Allocations. Bucket layout:
+        16B: 102 Subsections = 104448 buckets. Failed count: 689804
+        32B: 33 Subsections = 16896 buckets. Failed count: 512248
+        48B: 24 Subsections = 8192 buckets. Failed count: 422835
+        64B: 21 Subsections = 5376 buckets. Failed count: 70109
+        80B: 30 Subsections = 6144 buckets. Failed count: 47852
+        96B: 6 Subsections = 1024 buckets. Failed count: 315700
+        112B: 28 Subsections = 4096 buckets. Failed count: 15911
+        128B: 12 Subsections = 1536 buckets. Failed count: 45162
+    [ALLOC_DEFAULT_MAIN]
+      Peak usage frame count: [16.0 MB-32.0 MB]: 11 frames, [64.0 MB-128.0 MB]: 2 frames, [256.0 MB-0.50 GB]: 8987 frames
+      Requested Block Size 16.0 MB
+      Peak Block count 20
+      Peak Allocated memory 406.9 MB
+      Peak Large allocation bytes 130.1 MB
+    [ALLOC_DEFAULT_THREAD]
+      Peak usage frame count: [32.0 MB-64.0 MB]: 12 frames, [64.0 MB-128.0 MB]: 1 frames, [128.0 MB-256.0 MB]: 8987 frames
+      Requested Block Size 16.0 MB
+      Peak Block count 9
+      Peak Allocated memory 147.7 MB
+      Peak Large allocation bytes 48.0 MB
+[ALLOC_TEMP_JOB_1_FRAME]
+  Initial Block Size 2.0 MB
+  Used Block Count 0
+  Overflow Count (too large) 0
+  Overflow Count (full) 0
+[ALLOC_TEMP_JOB_2_FRAMES]
+  Initial Block Size 2.0 MB
+  Used Block Count 0
+  Overflow Count (too large) 0
+  Overflow Count (full) 0
+[ALLOC_TEMP_JOB_4_FRAMES (JobTemp)]
+  Initial Block Size 2.0 MB
+  Used Block Count 1
+  Overflow Count (too large) 1
+  Overflow Count (full) 0
+[ALLOC_TEMP_JOB_ASYNC (Background)]
+  Initial Block Size 1.0 MB
+  Used Block Count 1
+  Overflow Count (too large) 0
+  Overflow Count (full) 0
+[ALLOC_GFX] Dual Thread Allocator
+  Peak main deferred allocation count 408
+    [ALLOC_BUCKET]
+      Large Block size 4.0 MB
+      Used Block count 1
+      Peak Allocated bytes 4.0 MB
+      Failed Allocations. Bucket layout:
+        16B: 102 Subsections = 104448 buckets. Failed count: 689804
+        32B: 33 Subsections = 16896 buckets. Failed count: 512248
+        48B: 24 Subsections = 8192 buckets. Failed count: 422835
+        64B: 21 Subsections = 5376 buckets. Failed count: 70109
+        80B: 30 Subsections = 6144 buckets. Failed count: 47852
+        96B: 6 Subsections = 1024 buckets. Failed count: 315700
+        112B: 28 Subsections = 4096 buckets. Failed count: 15911
+        128B: 12 Subsections = 1536 buckets. Failed count: 45162
+    [ALLOC_GFX_MAIN]
+      Peak usage frame count: [128.0 KB-256.0 KB]: 11 frames, [4.0 MB-8.0 MB]: 2 frames, [256.0 MB-0.50 GB]: 4 frames, [0.50 GB-1.00 GB]: 8983 frames
+      Requested Block Size 16.0 MB
+      Peak Block count 35
+      Peak Allocated memory 0.53 GB
+      Peak Large allocation bytes 0 B
+    [ALLOC_GFX_THREAD]
+      Peak usage frame count: [1.0 MB-2.0 MB]: 9000 frames
+      Requested Block Size 16.0 MB
+      Peak Block count 1
+      Peak Allocated memory 1.2 MB
+      Peak Large allocation bytes 0 B
+[ALLOC_CACHEOBJECTS] Dual Thread Allocator
+  Peak main deferred allocation count 912
+    [ALLOC_BUCKET]
+      Large Block size 4.0 MB
+      Used Block count 1
+      Peak Allocated bytes 4.0 MB
+      Failed Allocations. Bucket layout:
+        16B: 102 Subsections = 104448 buckets. Failed count: 689804
+        32B: 33 Subsections = 16896 buckets. Failed count: 512248
+        48B: 24 Subsections = 8192 buckets. Failed count: 422835
+        64B: 21 Subsections = 5376 buckets. Failed count: 70109
+        80B: 30 Subsections = 6144 buckets. Failed count: 47852
+        96B: 6 Subsections = 1024 buckets. Failed count: 315700
+        112B: 28 Subsections = 4096 buckets. Failed count: 15911
+        128B: 12 Subsections = 1536 buckets. Failed count: 45162
+    [ALLOC_CACHEOBJECTS_MAIN]
+      Peak usage frame count: [32.0 MB-64.0 MB]: 10 frames, [64.0 MB-128.0 MB]: 8990 frames
+      Requested Block Size 4.0 MB
+      Peak Block count 20
+      Peak Allocated memory 85.2 MB
+      Peak Large allocation bytes 32.3 MB
+    [ALLOC_CACHEOBJECTS_THREAD]
+      Peak usage frame count: [8.0 MB-16.0 MB]: 4722 frames, [16.0 MB-32.0 MB]: 4278 frames
+      Requested Block Size 4.0 MB
+      Peak Block count 7
+      Peak Allocated memory 20.4 MB
+      Peak Large allocation bytes 2.3 MB
+[ALLOC_TYPETREE] Dual Thread Allocator
+  Peak main deferred allocation count 1
+    [ALLOC_BUCKET]
+      Large Block size 4.0 MB
+      Used Block count 1
+      Peak Allocated bytes 4.0 MB
+      Failed Allocations. Bucket layout:
+        16B: 102 Subsections = 104448 buckets. Failed count: 689804
+        32B: 33 Subsections = 16896 buckets. Failed count: 512248
+        48B: 24 Subsections = 8192 buckets. Failed count: 422835
+        64B: 21 Subsections = 5376 buckets. Failed count: 70109
+        80B: 30 Subsections = 6144 buckets. Failed count: 47852
+        96B: 6 Subsections = 1024 buckets. Failed count: 315700
+        112B: 28 Subsections = 4096 buckets. Failed count: 15911
+        128B: 12 Subsections = 1536 buckets. Failed count: 45162
+    [ALLOC_TYPETREE_MAIN]
+      Peak usage frame count: [4.0 KB-8.0 KB]: 11 frames, [8.0 KB-16.0 KB]: 11 frames, [16.0 KB-32.0 KB]: 8978 frames
+      Requested Block Size 2.0 MB
+      Peak Block count 1
+      Peak Allocated memory 18.4 KB
+      Peak Large allocation bytes 0 B
+    [ALLOC_TYPETREE_THREAD]
+      Peak usage frame count: [256.0 KB-0.5 MB]: 9000 frames
+      Requested Block Size 2.0 MB
+      Peak Block count 1
+      Peak Allocated memory 365.3 KB
+      Peak Large allocation bytes 0 B
