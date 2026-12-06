@@ -92,7 +92,8 @@ namespace GRK12_Reserve
             // after bootstrap, but do not suppress an otherwise valid faction if a
             // portrait descriptor is unavailable in this game build.
             RunRegistrationStage("faction portrait repair", RegisterFactionPortrait);
-            if (!IsFactionPortraitReady())
+            bool portraitReady = IsFactionPortraitReady();
+            if (!portraitReady)
             {
                 Debug.LogWarning("[GRK-12] Faction core is valid, but its fixed portrait is unavailable; the faction will remain registered.");
                 SafeDiagnosticMark("FactionPortrait", "OPTIONAL: portrait record/descriptor/content descriptor incomplete after bootstrap.");
@@ -105,11 +106,14 @@ namespace GRK12_Reserve
             RunRegistrationStage("unit drops", RegisterUnitDrops);
 
             SafeDiagnosticMark("FactionRegistration",
-                "SUCCESS: faction, alliance and portrait core validated; station/reward stages attempted independently.");
+                "SUCCESS: faction and alliance core validated; portraitAvailable=" + portraitReady
+                + "; station/reward stages attempted independently.");
+            bool stationExists = false;
+            try { stationExists = Data.Stations.GetRecord(StationId) != null; } catch { }
             Debug.Log("[GRK-12] Faction registration pass completed. Faction exists: "
                 + (Data.Factions.GetRecord(FactionId) != null)
-                + "; portrait exists: " + (Data.Portraits.GetRecord("faction_" + FactionId) != null)
-                + "; station exists: " + (Data.Stations.GetRecord(StationId) != null) + ".");
+                + "; portrait available: " + portraitReady
+                + "; station exists: " + stationExists + ".");
         }
 
         private static void RunRegistrationStage(string stageName, Action action)
@@ -411,7 +415,7 @@ namespace GRK12_Reserve
             try { EnsureFactionPortraitReady(); return true; }
             catch (Exception exception)
             {
-                Debug.LogError("[GRK-12] Faction portrait validation failed: " + exception.Message);
+                Debug.LogWarning("[GRK-12] Faction portrait validation failed (optional visual metadata): " + exception.Message);
                 return false;
             }
         }
