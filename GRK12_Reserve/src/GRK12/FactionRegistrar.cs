@@ -96,6 +96,7 @@ namespace GRK12_Reserve
             // after bootstrap, but do not suppress an otherwise valid faction if a
             // portrait descriptor is unavailable in this game build.
             RunRegistrationStage("faction portrait repair", RegisterFactionPortrait);
+            Debug.Log("[GRK-12] Keeping cloned vanilla RealWare faction and portrait visuals; the custom GRK-12 emblem is reserved for the station.");
             bool portraitReady = IsFactionPortraitReady();
             if (!portraitReady)
             {
@@ -103,7 +104,6 @@ namespace GRK12_Reserve
                 SafeDiagnosticMark("FactionPortrait", "OPTIONAL: portrait record/descriptor/content descriptor incomplete after bootstrap.");
             }
 
-            RunRegistrationStage("faction/station emblem", ApplyFactionLogos);
             RunRegistrationStage("faction questline", RegisterFactionQuestline);
             RunRegistrationStage("Mars surface station", RegisterMarsStation);
             RunRegistrationStage("faction rewards", RegisterFactionRewards);
@@ -132,32 +132,6 @@ namespace GRK12_Reserve
             {
                 Debug.LogError("[GRK-12] Registration stage failed (" + stageName + "): " + exception);
                 SafeDiagnosticMark("RegistrationStageFailed", stageName + " | " + exception.GetType().Name + ": " + exception.Message);
-            }
-        }
-
-        private static void ApplyFactionLogos()
-        {
-            FactionDescriptor factionDescriptor =
-                Data.Descriptors["factions"].GetDescriptor(FactionId) as FactionDescriptor;
-            PortraitDescriptor portrait =
-                Data.Descriptors["portraits"].GetDescriptor("faction_" + FactionId) as PortraitDescriptor;
-
-            if (factionDescriptor != null)
-            {
-                ApplyStationLogoSafely(factionDescriptor, "faction");
-            }
-            else
-            {
-                Debug.LogWarning("[GRK-12] Faction descriptor index is missing; faction icon was left unchanged.");
-            }
-
-            if (portrait != null)
-            {
-                ApplyStationLogoSafely(portrait, "faction portrait");
-            }
-            else
-            {
-                Debug.LogWarning("[GRK-12] Faction portrait descriptor index is missing; portrait was left unchanged.");
             }
         }
 
