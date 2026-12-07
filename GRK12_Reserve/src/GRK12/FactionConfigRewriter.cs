@@ -4,91 +4,84 @@ using System.Collections.Generic;
 namespace GRK12_Reserve
 {
     /// <summary>
-    /// Adds the GRK-12 row to the game's faction config before ConfigLoader parses it.
-    /// Registering a FactionRecord after configs have loaded is not sufficient on builds
-    /// where the runtime faction model is created from the parsed config during bootstrap.
+    /// Copies the complete vanilla RealWare row and changes only the faction ID
+    /// and enabled flag. Unknown columns are intentionally preserved.
     /// </summary>
     internal static class FactionConfigRewriter
     {
         private const string FactionMarker = "#factions";
         private const string EndMarker = "#end";
 
-        private static readonly KeyValuePair<string, string>[] Values =
-        {
-            new KeyValuePair<string, string>("Id", FactionRegistrar.FactionId),
-            new KeyValuePair<string, string>("Enabled", "TRUE"),
-            new KeyValuePair<string, string>("InitialPower", "900"),
-            new KeyValuePair<string, string>("InitialTechLevel", "1"),
-            new KeyValuePair<string, string>("InitialPlayerReputation", "-10"),
-            new KeyValuePair<string, string>("FactionType", "Corp"),
-            new KeyValuePair<string, string>("AllianceType", FactionRegistrar.AllianceId),
-            new KeyValuePair<string, string>("SpawnMissionChance", "0.1"),
-            new KeyValuePair<string, string>("GuardCreatureId", "soldier"),
-            new KeyValuePair<string, string>("CEOGuardCreatureId", "rwa_elite"),
-            new KeyValuePair<string, string>("AgentCreatureId", "warden"),
-            new KeyValuePair<string, string>("CeoMobClassId", string.Empty),
-            new KeyValuePair<string, string>("MinQmorphosWhenVictims", "0"),
-            new KeyValuePair<string, string>("UseGeneralRewards", "TRUE"),
-            new KeyValuePair<string, string>("PortraitsByStrategy", "FALSE"),
-            new KeyValuePair<string, string>("ItemDropCategories", FactionRegistrar.FactionId),
-            new KeyValuePair<string, string>("CanBeCaptured", "TRUE"),
-            new KeyValuePair<string, string>("CanBeTraded", "TRUE")
-        };
-
         internal static string Rewrite(string source)
         {
-            if (source == null) throw new ArgumentNullException("source");
+            if (source == null)
+                throw new ArgumentNullException("source");
 
-            string newline = source.IndexOf("\r\n", StringComparison.Ordinal) >= 0 ? "\r\n" : "\n";
-            string[] sourceLines = source.Split(new[] { "\r\n", "\n", "\r" }, StringSplitOptions.None);
+            string newline = source.IndexOf("\r\n", StringComparison.Ordinal) >= 0
+                ? "\r\n"
+                : "\n";
+            string[] sourceLines = source.Split(
+                new[] { "\r\n", "\n", "\r" },
+                StringSplitOptions.None);
             var lines = new List<string>(sourceLines);
 
             int markerIndex = FindMarker(lines, FactionMarker, 0);
             if (markerIndex < 0)
-                throw new InvalidOperationException("The resource does not contain the #factions table.");
+                throw new InvalidOperationException("The resource has no #factions table.");
 
             int headerIndex = markerIndex + 1;
             while (headerIndex < lines.Count && string.IsNullOrWhiteSpace(lines[headerIndex]))
                 headerIndex++;
+
             if (headerIndex >= lines.Count)
-                throw new InvalidOperationException("The #factions table has no column header.");
+                throw new InvalidOperationException("The #factions table has no header.");
 
             string[] headers = lines[headerIndex].Split('\t');
             int idColumn = FindColumn(headers, "Id");
+            int enabledColumn = FindColumn(headers, "Enabled");
+
             if (idColumn < 0)
                 throw new InvalidOperationException("The #factions table has no Id column.");
 
             int endIndex = FindMarker(lines, EndMarker, headerIndex + 1);
             int tableLimit = endIndex >= 0 ? endIndex : lines.Count;
+            string[] donorRow = null;
 
-            // A second mod may already have inserted the same row. Never duplicate it.
             for (int i = headerIndex + 1; i < tableLimit; i++)
             {
-                if (string.IsNullOrWhiteSpace(lines[i]) || lines[i].TrimStart().StartsWith("#", StringComparison.Ordinal))
+                string line = lines[i];
+                if (string.IsNullOrWhiteSpace(line) || line.TrimStart().StartsWith("#", StringComparison.Ordinal))
                     continue;
 
-                string[] cells = lines[i].Split('\t');
-                if (idColumn < cells.Length &&
-                    string.Equals(cells[idColumn].Trim(), FactionRegistrar.FactionId, StringComparison.Ordinal))
+                string[] cells = line.Split('\t');
+                if (idColumn >= cells.Length)
+                    continue;
+
+                string id = cells[idColumn].Trim();
+                if (string.Equals(id, FactionRegistrar.FactionId, StringComparison.Ordinal))
                     return source;
+
+                if (string.Equals(id, "RealWare", StringComparison.Ordinal))
+                {
+                    donorRow = new string[headers.Length];
+                    for (int cell = 0; cell < donorRow.Length; cell++)
+                        donorRow[cell] = cell < cells.Length ? cells[cell] : string.Empty;
+                }
             }
 
-            var row = new string[headers.Length];
-            for (int i = 0; i < row.Length; i++) row[i] = string.Empty;
+            if (donorRow == null)
+                throw new InvalidOperationException(
+                    "Could not find the vanilla RealWare row to clone; leaving faction config unchanged.");
 
-            for (int i = 0; i < Values.Length; i++)
-            {
-                int column = FindColumn(headers, Values[i].Key);
-                if (column < 0)
-                    throw new InvalidOperationException("The #factions table is missing required column '" + Values[i].Key + "'.");
-                row[column] = Values[i].Value;
-            }
+            donorRow[idColumn] = FactionRegistrar.FactionId;
+            if (enabledColumn >= 0)
+                donorRow[enabledColumn] = "TRUE";
 
-            string recordLine = string.Join("\t", row);
+            string newRow = string.Join("\t", donorRow);
             if (endIndex >= 0)
-                lines.Insert(endIndex, recordLine);
+                lines.Insert(endIndex, newRow);
             else
-                lines.Add(recordLine);
+                lines.Add(newRow);
 
             return string.Join(newline, lines.ToArray());
         }

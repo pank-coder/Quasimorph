@@ -1,6 +1,5 @@
 using System;
 using System.Linq;
-using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
 using MGSC;
@@ -9,33 +8,29 @@ using UnityEngine;
 namespace GRK12_Reserve
 {
     /// <summary>
-    /// Injects the GRK-12 faction into config_factions before the game parses its faction
-    /// collection. A Harmony postfix is used instead of the first-answer-wins ResourcesLoad
-    /// hook so this rewrite composes with other mods that also rewrite config resources.
+    /// The only active Harmony patch in isolation mode. It clones the complete
+    /// RealWare config row, avoiding empty values in unknown game-version columns.
     /// </summary>
     [HarmonyPatch]
     internal static class FactionConfigResourcePatch
     {
         private static bool _loggedRewrite;
         private static bool _loggedAlreadyPresent;
-        private static readonly object LogSync = new object();
-        private static readonly HashSet<string> LoggedLoadPaths =
-            new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         public static MethodBase TargetMethod()
         {
             MethodInfo method = typeof(CustomResources)
                 .GetMethods(BindingFlags.Public | BindingFlags.Static)
                 .SingleOrDefault(m =>
-                    m.Name == "Load" &&
-                    !m.IsGenericMethod &&
-                    m.GetParameters().Length == 1 &&
-                    m.GetParameters()[0].ParameterType == typeof(string));
+                    m.Name == "Load"
+                    && !m.IsGenericMethod
+                    && m.GetParameters().Length == 1
+                    && m.GetParameters()[0].ParameterType == typeof(string));
 
             if (method == null)
                 throw new MissingMethodException(typeof(CustomResources).FullName, "Load(string)");
 
-            Debug.Log("[GRK-12] Faction config Harmony target resolved: "
+            Debug.Log("[GRK-12] Faction config patch target: "
                 + method.DeclaringType.FullName + "." + method.Name + "(string).");
             return method;
         }
@@ -43,76 +38,73 @@ namespace GRK12_Reserve
         [HarmonyPostfix]
         private static void Postfix(string path, ref UnityEngine.Object __result)
         {
-            if (!string.IsNullOrEmpty(path))
-            {
-                bool logPath = false;
-                lock (LogSync)
-                {
-                    if (LoggedLoadPaths.Count < 120)
-                        logPath = LoggedLoadPaths.Add(path);
-                }
+            if (string.IsNullOrEmpty(path))
+                return;
 
-                if (logPath)
-                    Debug.Log("[GRK-12] CustomResources.Load observed path='" + path
-                        + "'; resultType=" + (__result == null ? "<null>" : __result.GetType().FullName) + ".");
+            string normalized = path.Replace('\\', '/');
+            string fileName = normalized.Substring(normalized.LastIndexOf('/') + 1);
+            string baseName = fileName;
+            int extension = baseName.LastIndexOf('.');
+            if (extension > 0)
+                baseName = baseName.Substring(0, extension);
+
+            if (baseName.IndexOf("faction", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                Debug.Log("[GRK-12] Faction-related resource load: path='" + path
+                    + "'; resultType=" + (__result == null ? "<null>" : __result.GetType().FullName) + ".");
             }
 
-            if (!IsFactionConfigPath(path) || __result == null)
+            if (!IsFactionConfigName(baseName))
                 return;
+
+            if (__result == null)
+            {
+                Debug.LogWarning("[GRK-12] Faction config resource returned null: " + path);
+                return;
+            }
+
+            TextAsset source = __result as TextAsset;
+            if (source == null)
+            {
+                Debug.LogWarning("[GRK-12] Faction config is not a TextAsset: "
+                    + path + "; type=" + __result.GetType().FullName + ".");
+                return;
+            }
 
             try
             {
-                TextAsset source = __result as TextAsset;
-                if (source == null)
-                {
-                    Debug.LogWarning("[GRK-12] Faction config resource '" + path
-                        + "' was not a TextAsset; leaving the original resource unchanged.");
-                    return;
-                }
-
                 string rewritten = FactionConfigRewriter.Rewrite(source.text);
                 if (string.Equals(rewritten, source.text, StringComparison.Ordinal))
                 {
                     if (!_loggedAlreadyPresent)
                     {
                         _loggedAlreadyPresent = true;
-                        Debug.Log("[GRK-12] Faction config already contains '" + FactionRegistrar.FactionId + "'.");
+                        Debug.Log("[GRK-12] Faction config already contains " + FactionRegistrar.FactionId + ".");
                     }
                     return;
                 }
 
-                var replacement = new TextAsset(rewritten);
+                TextAsset replacement = new TextAsset(rewritten);
                 replacement.name = source.name;
                 __result = replacement;
 
                 if (!_loggedRewrite)
                 {
                     _loggedRewrite = true;
-                    Debug.Log("[GRK-12] Injected '" + FactionRegistrar.FactionId
-                        + "' into " + path + " before ConfigLoader builds runtime faction state.");
+                    Debug.Log("[GRK-12] Added " + FactionRegistrar.FactionId
+                        + " by cloning the complete RealWare config row in '" + path + "'.");
                 }
             }
             catch (Exception exception)
             {
-                // Resource loading is a startup-critical path. Keep the stock/other-mod
-                // resource intact if the table format differs in a future game version.
-                Debug.LogError("[GRK-12] Could not inject faction into '" + path
-                    + "'; preserving the resource supplied by the game/other mods. " + exception);
+                Debug.LogError("[GRK-12] Faction config rewrite failed; original resource retained: " + exception);
             }
         }
 
-        private static bool IsFactionConfigPath(string path)
+        private static bool IsFactionConfigName(string baseName)
         {
-            if (string.IsNullOrEmpty(path)) return false;
-
-            string normalized = path.Replace('\\', '/');
-            int slash = normalized.LastIndexOf('/');
-            string fileName = slash >= 0 ? normalized.Substring(slash + 1) : normalized;
-
-            return string.Equals(fileName, "config_factions", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(fileName, "factions", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(fileName, "config_factions.txt", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(fileName, "factions.txt", StringComparison.OrdinalIgnoreCase);
+            return string.Equals(baseName, "config_factions", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(baseName, "factions", StringComparison.OrdinalIgnoreCase);
         }
     }
 }
