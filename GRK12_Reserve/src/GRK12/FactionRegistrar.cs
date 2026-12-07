@@ -13,6 +13,9 @@ namespace GRK12_Reserve
     internal static class FactionRegistrar
     {
         internal const string FactionId = "grk12_reserve";
+        // Kept for compatibility with the dormant DiagnosticReporter source file.
+        internal const string AllianceId = "grk12_reserve_alliance";
+        internal const string StationId = "grk12_mars_pole";
 
         private const BindingFlags CloneFlags =
             BindingFlags.Instance | BindingFlags.NonPublic;
